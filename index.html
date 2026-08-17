@@ -1,0 +1,2651 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d5b62">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%230d5b62' width='192' height='192'/><text x='50%' y='50%' font-size='80' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='middle'>PVC</text></svg>">
+<title>PVC Origin - Localizzazione ECG delle extrasistoli ventricolari</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#111820; --ink-2:#3d4a58; --ink-3:#6b7785;
+  --paper:#eef1f3; --surface:#ffffff; --line:#d5dbe1; --line-soft:#e7ebef;
+  --grid:#e3b6ae;
+  --rv:#a1671b; --rv-bg:#faf0df;
+  --lv:#2b4a8c; --lv-bg:#e9eef9;
+  --epi:#7b2a63; --epi-bg:#f8ebf4;
+  --accent:#0d5b62; --accent-bg:#e2f0f0;
+  --warn:#a03123; --ok:#256b45; --r:3px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);
+  font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  -webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px}
+header.masthead{position:relative;overflow:hidden;background:var(--ink);color:#f4f6f7;border-bottom:3px solid var(--accent)}
+.mast-grid{position:absolute;inset:0;
+  background-image:
+    linear-gradient(to right, rgba(227,182,174,.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(227,182,174,.16) 1px, transparent 1px),
+    linear-gradient(to right, rgba(227,182,174,.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(227,182,174,.07) 1px, transparent 1px);
+  background-size:50px 50px,50px 50px,10px 10px,10px 10px}
+.mast-inner{position:relative;max-width:1180px;margin:0 auto;padding:34px 20px 26px}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--grid);margin:0 0 10px}
+h1{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;font-weight:700;
+  font-size:clamp(28px,4.4vw,44px);line-height:1.02;margin:0 0 8px;letter-spacing:-.015em}
+h1 span{color:var(--grid);font-weight:600}
+.mast-sub{max-width:64ch;color:#b9c4cd;font-size:14.5px;margin:0}
+.trace{display:block;width:100%;height:54px;margin-top:14px;opacity:.85}
+.trace path{fill:none;stroke:var(--grid);stroke-width:1.6;stroke-linejoin:round;
+  stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 3.6s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.trace path{animation:none;stroke-dashoffset:0}}
+nav.tabs{position:sticky;top:0;z-index:20;background:rgba(238,241,243,.94);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.tabs-inner{max-width:1180px;margin:0 auto;padding:0 20px;display:flex;gap:2px;overflow-x:auto}
+.tab{appearance:none;border:0;background:transparent;cursor:pointer;
+  font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ink-3);padding:14px 14px 12px;border-bottom:2px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab:active{color:var(--accent)}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.panel{display:none;padding-top:26px}
+.panel.active{display:block}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start}
+@media(max-width:940px){.cols{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:18px 18px 20px;margin-bottom:18px}
+.card>h2,.card>h3{margin:0 0 4px}
+h2{font-family:"IBM Plex Sans Condensed",sans-serif;font-size:19px;font-weight:700;letter-spacing:-.01em}
+h3{font-family:"IBM Plex Sans Condensed",sans-serif;font-size:16px;font-weight:700}
+.hint{color:var(--ink-3);font-size:13px;margin:0 0 14px}
+.secdiv{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent);border-top:2px solid var(--accent-bg);
+  padding-top:9px;margin:20px 0 13px}
+.legendbar{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);border-top:1px solid var(--line-soft);
+  padding-top:8px;margin-top:16px}
+.q{margin:0 0 15px;padding:0 0 15px;border-bottom:1px dashed var(--line-soft)}
+.q:last-child{border-bottom:0;padding-bottom:0;margin-bottom:0}
+.qlabel{display:block;font-weight:600;font-size:13.5px;margin-bottom:2px}
+.qlabel b{font-family:"IBM Plex Mono",monospace;color:var(--ink-3);font-weight:500;font-size:11.5px;margin-right:5px}
+.qnote{font-size:12px;color:var(--ink-3);margin:0 0 7px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;width:0;height:0}
+.opt span{display:inline-block;cursor:pointer;border:1px solid var(--line);border-radius:2px;
+  background:#fbfcfd;padding:6px 10px;font-size:12.5px;color:var(--ink-2);transition:.12s;
+  -webkit-user-select:none;user-select:none}
+.opt span:hover{border-color:var(--ink-3)}
+.opt input:checked+span{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500}
+.opt input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.num{display:flex;flex-wrap:wrap;gap:10px}
+.num label{flex:1 1 118px;font-size:12px;color:var(--ink-2)}
+.num input,select,textarea{width:100%;font-family:"IBM Plex Mono",monospace;font-size:13px;
+  border:1px solid var(--line);border-radius:2px;padding:6px 7px;background:#fbfcfd;color:var(--ink)}
+.num input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;background:#fff}
+.btn{appearance:none;cursor:pointer;font-family:"IBM Plex Sans",sans-serif;font-size:13px;font-weight:600;
+  border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:2px;padding:8px 14px;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:active{filter:brightness(0.95)}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.cand{border:1px solid var(--line);border-radius:2px;margin-bottom:9px;overflow:hidden;background:#fff}
+.cand-head{display:flex;align-items:baseline;gap:9px;padding:10px 12px 8px}
+.rank{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-3);min-width:16px}
+.cand-name{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:700;font-size:15.5px;flex:1}
+.pct{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600}
+.bar{height:3px;background:var(--line-soft)}
+.bar i{display:block;height:100%}
+.cand-body{padding:9px 12px 12px;font-size:13px;color:var(--ink-2);border-top:1px solid var(--line-soft)}
+.cand-body p{margin:0 0 6px}
+.abl{font-size:12.5px;color:var(--ink-2);background:#f8fafb;border-left:2px solid var(--line);
+  padding:6px 9px;margin:8px 0 0}
+.abl b{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink-3);display:block;margin-bottom:2px}
+.tagrow{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.tag{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+  padding:2px 6px;border-radius:2px;border:1px solid currentColor}
+.RV{color:var(--rv)} .LV{color:var(--lv)} .EPI{color:var(--epi)}
+.RVb{background:var(--rv-bg)} .LVb{background:var(--lv-bg)} .EPIb{background:var(--epi-bg)}
+.reason{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);margin-top:8px}
+.reason b{color:var(--ok);font-weight:600}
+.reason i{color:var(--warn);font-style:normal;font-weight:600}
+.empty{color:var(--ink-3);font-size:13.5px;padding:6px 0}
+.mapbox{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px}
+svg.map{width:100%;height:auto;display:block}
+.map .axl{font-family:"IBM Plex Mono",monospace;font-size:9.5px;fill:var(--ink-3);letter-spacing:.08em}
+.map .zone{font-family:"IBM Plex Mono",monospace;font-size:9px;fill:#9aa5b1;letter-spacing:.14em;text-transform:uppercase}
+.map .lbl{font-family:"IBM Plex Sans Condensed",sans-serif;font-size:11px;font-weight:700}
+.map .gl{stroke:var(--line-soft);stroke-width:1}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+th{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-3);border-bottom:1px solid var(--line)}
+tbody tr:hover{background:#f7f9fa}
+td.mono,.mono{font-family:"IBM Plex Mono",monospace}
+.res{display:flex;align-items:baseline;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-soft)}
+.res:last-child{border-bottom:0}
+.res-n{flex:1;font-size:13px}
+.res-n small{display:block;color:var(--ink-3);font-size:11.5px;font-family:"IBM Plex Mono",monospace}
+.res-v{font-family:"IBM Plex Mono",monospace;font-size:14px;font-weight:600;min-width:64px;text-align:right}
+.verdict{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
+  padding:3px 7px;border-radius:2px;min-width:104px;text-align:center}
+.v-lv{background:var(--lv-bg);color:var(--lv)}
+.v-rv{background:var(--rv-bg);color:var(--rv)}
+.v-epi{background:var(--epi-bg);color:var(--epi)}
+.v-na{background:#f1f3f5;color:#8d98a4}
+.callout{border-left:3px solid var(--accent);background:var(--accent-bg);padding:10px 12px;
+  font-size:13px;border-radius:0 2px 2px 0;margin:14px 0 0}
+.callout.warnc{border-color:var(--warn);background:#fbecea}
+textarea#refertoBox{min-height:440px;line-height:1.55;font-size:12.5px;white-space:pre}
+.riskbadge{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:700;font-size:22px}
+ol.refs{margin:0;padding-left:22px;font-size:13px}
+ol.refs li{margin-bottom:9px;color:var(--ink-2)}
+ol.refs b{color:var(--ink)}
+ol.refs a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(13,91,98,.3)}
+ol.refs a:hover{border-bottom-color:var(--accent)}
+.keyref{border:1px solid var(--accent);background:var(--accent-bg);border-radius:2px;padding:12px 14px;margin:0 0 16px}
+.keyref p{margin:0 0 7px;font-size:13px}
+.keyref p:last-child{margin-bottom:0}
+footer{max-width:1180px;margin:0 auto;padding:22px 20px 40px;color:var(--ink-3);font-size:12px;border-top:1px solid var(--line)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;
+  padding:9px 16px;border-radius:2px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:60}
+.toast.on{opacity:1}
+svg.ecg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:2px;background:#fffdfc}
+.figlab{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.06em;color:var(--ink-3);
+  margin:0 0 5px;line-height:1.35}
+.figcap{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.06em;color:var(--ink-3);
+  margin:6px 0 0;line-height:1.4}
+.candecg{margin:9px 0 0}
+.candecg .figlab{margin-bottom:4px}
+.gradfig .figlab{margin-top:12px}
+.gradfig .figlab:first-child{margin-top:0}
+.firmegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px;margin-top:6px}
+.firmacard{border:1px solid var(--line-soft);border-radius:2px;padding:8px}
+.firmasede{font-size:11.5px;color:var(--ink-2);margin:6px 0 0;line-height:1.35}
+td .ecgcell{min-width:230px}
+.schemwarn{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--warn);margin:0 0 10px}
+.tresedi{display:grid;grid-template-columns:1fr;gap:14px;margin-top:6px}
+.tresedicard{border:1px solid var(--line-soft);border-radius:2px;padding:9px}
+.tresedicard .figlab{margin-bottom:6px;line-height:1.4}
+.figwrap{position:relative;line-height:0;border:1px solid var(--line);border-radius:2px;
+  overflow:hidden;background:#fff}
+.figwrap img{width:100%;height:auto;display:block}
+.figwrap svg.hot{position:absolute;left:0;top:0;width:100%;height:100%}
+.hot g{cursor:pointer}
+.hot rect{fill:#0d5b62;fill-opacity:0;stroke:#0d5b62;stroke-width:3;stroke-opacity:0;transition:.14s}
+.hot g:active rect{fill-opacity:.10;stroke-opacity:.75}
+.hot g:focus rect{fill-opacity:.14;stroke-opacity:1}
+.hot g.on rect{fill-opacity:.16;stroke-opacity:1;stroke-width:4}
+.imgfallback{padding:28px 20px;border:1px dashed var(--line);border-radius:2px;text-align:center;
+  color:var(--ink-3);font-size:13px;background:#fbfcfd}
+.imgfallback code{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--accent);
+  background:var(--accent-bg);padding:1px 5px;border-radius:2px}
+.cmp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:700px){.cmp{grid-template-columns:1fr}}
+.zoomstrip{background-repeat:no-repeat;border:1px solid var(--line);border-radius:2px;
+  box-shadow:0 1px 3px rgba(17,24,32,.08)}
+.hotpill{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
+  color:#fff;background:var(--accent);padding:2px 7px;border-radius:2px;display:inline-block;margin-bottom:6px}
+.pillok,.pillko,.pillint{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.08em;
+  text-transform:uppercase;padding:3px 9px;border-radius:2px;display:inline-block;font-weight:600}
+.pillok{background:#e4f0e9;color:var(--ok)}
+.pillint{background:var(--rv-bg);color:var(--rv)}
+.pillko{background:#fbecea;color:var(--warn)}
+#s_score .opt span{display:block}
+#s_score .opt{margin-bottom:4px}
+.catbadge{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;
+  padding:2px 6px;border-radius:2px;font-weight:600}
+.viewtoggle{display:flex;gap:0;margin:0 0 12px;border:1px solid var(--line);border-radius:2px;
+  overflow:hidden;width:fit-content}
+.viewtoggle button{appearance:none;border:0;background:#fbfcfd;cursor:pointer;padding:6px 14px;
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);
+  -webkit-user-select:none;user-select:none}
+.viewtoggle button+button{border-left:1px solid var(--line)}
+.viewtoggle button.on{background:var(--accent);color:#fff;font-weight:600}
+.viewtoggle button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.anawrap{position:relative;width:100%;aspect-ratio:1/1;border:1px solid var(--line);border-radius:2px;overflow:hidden;background:#fff}
+.anaimg{position:absolute;inset:0;background-image:url(enriquez-2024-central-illustration.webp);
+  background-repeat:no-repeat;background-size:252.195% auto;background-position:58.494% 36.717%}
+.anahot{position:absolute;left:0;top:0;width:100%;height:100%}
+.anahot g{cursor:pointer}
+.anahot g:focus{outline:none}
+.anacap{font-family:"IBM Plex Sans Condensed",sans-serif;font-size:13px;font-weight:700;
+  color:var(--ink);margin:8px 0 0;min-height:19px}
+.anacap span{font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:400;color:var(--ink-3);
+  display:block;margin-top:2px}
+.chiprow{display:flex;flex-wrap:wrap;gap:5px}
+.chip{appearance:none;cursor:pointer;border:1px solid var(--line);background:#fbfcfd;border-radius:2px;
+  padding:4px 9px;font-size:12px;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;
+  -webkit-user-select:none;user-select:none}
+.chip:active{border-color:var(--ink-3)}
+.chip i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:500}
+.anafall{padding:22px;border:1px dashed var(--line);border-radius:2px;text-align:center;color:var(--ink-3);font-size:13px}
+
+@media(max-width:600px){
+  body{font-size:16px}
+  .wrap{padding:0 16px 80px}
+  .mast-inner{padding:24px 16px 20px}
+  h1{font-size:clamp(22px,5vw,32px)}
+  .mast-sub{font-size:13.5px}
+  .trace{height:48px;margin-top:10px}
+  .tab{padding:12px 10px;font-size:12px}
+  .card{padding:16px 14px;margin-bottom:14px}
+  h2{font-size:17px}
+  h3{font-size:15px}
+  .opt span{padding:10px 12px;font-size:13.5px}
+  .btn{padding:10px 16px;font-size:13px;min-height:44px}
+  .num input,select,textarea{padding:10px 10px;font-size:15px;min-height:44px}
+  .cols{gap:16px}
+  .hint{font-size:13px}
+  table{font-size:12px}
+  th,td{padding:6px 8px}
+}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="mast-grid" aria-hidden="true"></div>
+  <div class="mast-inner">
+    <p class="eyebrow">Elettrocardiografia clinica &middot; battiti ectopici ventricolari</p>
+    <h1>Dove nasce <span>questa extrasistole?</span></h1>
+    <p class="mast-sub">Lettura strutturata del QRS ectopico secondo la gerarchia di caratteri generali e segni specifici di Yamada, indici quantitativi validati, approcci di ablazione per sede secondo Enriquez e collaboratori. Tutto in locale, nessun dato lascia il browser.</p>
+    <svg class="trace" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,42 L60,42 L70,38 L80,46 L88,42 L120,42 L128,44 L134,14 L140,54 L146,40 L160,40 L172,34 L184,42 L240,42
+               L250,42 L262,10 L276,56 L292,44 L320,42 L332,38 L344,46 L352,42 L400,42
+               L412,42 L420,34 L436,20 L452,50 L470,44 L500,42 L512,38 L524,46 L532,42 L580,42
+               L590,42 L602,12 L616,54 L630,40 L660,40 L672,34 L684,42 L740,42
+               L752,42 L760,30 L778,18 L796,52 L816,44 L860,42 L872,38 L884,46 L892,42 L1000,42"/>
+    </svg>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sezioni">
+  <div class="tabs-inner">
+    <button class="tab" role="tab" aria-selected="true" data-p="p-morfo">Morfologia</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="p-indici">Indici quantitativi</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="p-atlante">Atlante delle sedi</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="p-illu">Illustrazione</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="p-segni">Segni specifici</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="p-sport">Atleta</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="p-rischio">Rischio cardiomiopatia</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="p-referto">Referto</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="p-biblio">Bibliografia</button>
+  </div>
+</nav>
+
+<div class="wrap">
+<!-- ============ MORFOLOGIA ============ -->
+<section class="panel active" id="p-morfo">
+  <div class="cols">
+    <div>
+      <div class="card">
+        <h2>Caratteri del QRS ectopico</h2>
+        <p class="hint">L'ordine segue la gerarchia proposta da Yamada: prima i caratteri generali che collocano la sede nei tre assi dello spazio, poi i segni specifici che identificano la singola struttura. Ogni voce lasciata su <em>non valutabile</em> viene ignorata nel calcolo, non penalizza.</p>
+
+        <p class="secdiv">caratteri generali</p>
+
+        <div class="q">
+          <span class="qlabel"><b>01</b>Morfologia in V1</span>
+          <p class="qnote">Definisce il ventricolo di partenza. Una morfologia tipo BBD indica con sicurezza un'origine sinistra; una tipo BBS lascia aperte le sedi destre, il setto e il tratto di efflusso sinistro alto.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="bbb" value="lbbb"><span>Tipo BBS (rS / QS)</span></label>
+            <label class="opt"><input type="radio" name="bbb" value="rbbb"><span>Tipo BBD (R prevalente)</span></label>
+            <label class="opt"><input type="radio" name="bbb" value="" checked><span>non valutabile</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel"><b>02</b>Asse frontale (II, III, aVF)</span>
+          <p class="qnote">Asse inferiore per le sedi craniali, superiore per quelle caudali. La discordanza delle inferiori, cioe' QRS prevalentemente negativo in II e positivo in III, e' un marcatore molto specifico.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="asse" value="inf"><span>Inferiore (tutte positive)</span></label>
+            <label class="opt"><input type="radio" name="asse" value="sup"><span>Superiore (negative)</span></label>
+            <label class="opt"><input type="radio" name="asse" value="disc"><span>Discordanza II-III</span></label>
+            <label class="opt"><input type="radio" name="asse" value="" checked><span>non valutabile</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel"><b>03</b>Polarita' netta del QRS in V6</span>
+          <p class="qnote">Terzo carattere generale di Yamada: la polarita' in V6 passa da positiva a negativa mano a mano che la sede si sposta dalla base verso l'apice.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="v6pol" value="pos"><span>Positiva (sede basale)</span></label>
+            <label class="opt"><input type="radio" name="v6pol" value="neg"><span>Negativa (sede apicale)</span></label>
+            <label class="opt"><input type="radio" name="v6pol" value="" checked><span>non valutabile</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel"><b>04</b>Durata del QRS ectopico</span>
+          <p class="qnote">QRS stretto per le sedi settali e per quelle vicine al sistema di conduzione, largo per la parete libera, per l'epicardio e per le origini profonde nel miocardio.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="qrs" value="narrow"><span>&lt; 130 ms</span></label>
+            <label class="opt"><input type="radio" name="qrs" value="mid"><span>130-150 ms</span></label>
+            <label class="opt"><input type="radio" name="qrs" value="wide"><span>&gt; 150 ms</span></label>
+            <label class="opt"><input type="radio" name="qrs" value="" checked><span>non valutabile</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel"><b>05</b>Transizione precordiale</span>
+          <p class="qnote">Prima derivazione con R/S maggiore di 1. Nelle morfologie tipo BBS la transizione diventa progressivamente piu' precoce spostandosi dalla parete libera destra verso il setto e poi verso le strutture sinistre.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="trans" value="conc"><span>Concordanza positiva V1-V6</span></label>
+            <label class="opt"><input type="radio" name="trans" value="V1"><span>V1</span></label>
+            <label class="opt"><input type="radio" name="trans" value="V2"><span>V2</span></label>
+            <label class="opt"><input type="radio" name="trans" value="V3"><span>V3</span></label>
+            <label class="opt"><input type="radio" name="trans" value="V4"><span>V4</span></label>
+            <label class="opt"><input type="radio" name="trans" value="V5"><span>V5 o oltre</span></label>
+            <label class="opt"><input type="radio" name="trans" value="" checked><span>non valutabile</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel"><b>06</b>Maximum deflection index</span>
+          <p class="qnote">Tempo dall'inizio del QRS al picco della deflessione precordiale di ampiezza massima, diviso la durata totale del QRS. Calcolabile nella scheda Indici.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="mdi" value="hi"><span>&ge; 0.55</span></label>
+            <label class="opt"><input type="radio" name="mdi" value="lo"><span>&lt; 0.55</span></label>
+            <label class="opt"><input type="radio" name="mdi" value="" checked><span>non valutabile</span></label>
+          </div>
+        </div>
+
+        <p class="secdiv">segni specifici</p>
+
+        <div class="q">
+          <span class="qlabel"><b>07</b>Derivazione I</span>
+          <p class="qnote">Derivazione sinistra: positiva quando la sede e' spostata a destra e posteriormente, negativa quando e' a sinistra e anteriormente.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="leadI" value="pos"><span>Positiva (R / Rs)</span></label>
+            <label class="opt"><input type="radio" name="leadI" value="iso"><span>Isoelettrica / multifasica</span></label>
+            <label class="opt"><input type="radio" name="leadI" value="neg"><span>Negativa (rS / QS)</span></label>
+            <label class="opt"><input type="radio" name="leadI" value="" checked><span>non valutabile</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel"><b>08</b>Onda S in V5-V6</span>
+          <p class="qnote">La S laterale indica sede infravalvolare, laterale o epicardica; la sua assenza orienta verso il piano valvolare, le cuspidi o il setto.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="v6" value="noS"><span>Assente (R monofasica)</span></label>
+            <label class="opt"><input type="radio" name="v6" value="S"><span>Presente (rS / RS)</span></label>
+            <label class="opt"><input type="radio" name="v6" value="" checked><span>non valutabile</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel"><b>09</b>Notching medio o tardivo del QRS</span>
+          <p class="qnote">Incisure nella parte intermedia o terminale del QRS, in genere nelle derivazioni inferiori: parete libera, epicardio, muscoli infundibolari e strutture intracavitarie.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="notch" value="si"><span>Presente</span></label>
+            <label class="opt"><input type="radio" name="notch" value="no"><span>Assente</span></label>
+            <label class="opt"><input type="radio" name="notch" value="" checked><span>non valutabile</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel"><b>10</b>Pattern QS in derivazione I</span>
+          <p class="qnote">Non semplice negativita', ma QS franca: secondo Yamada indica un'origine epicardica sulla parete libera sinistra.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="qI" value="si"><span>Presente</span></label>
+            <label class="opt"><input type="radio" name="qI" value="no"><span>Assente</span></label>
+            <label class="opt"><input type="radio" name="qI" value="" checked><span>non valutabile</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel"><b>11</b>Onda Q o pattern QS in aVF e derivazioni inferiori</span>
+          <p class="qnote">Indica un'origine epicardica sulla parete inferiore, compresa la regione della crux.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="qinf" value="si"><span>Presente</span></label>
+            <label class="opt"><input type="radio" name="qinf" value="no"><span>Assente</span></label>
+            <label class="opt"><input type="radio" name="qinf" value="" checked><span>non valutabile</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel"><b>12</b>Onda Q in aVL con rapporto aVL/aVR &gt; 1</span>
+          <p class="qnote">Orienta verso il LV summit rispetto alle cuspidi aortiche.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="qavl" value="si"><span>Presente</span></label>
+            <label class="opt"><input type="radio" name="qavl" value="no"><span>Assente</span></label>
+            <label class="opt"><input type="radio" name="qavl" value="" checked><span>non valutabile</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel"><b>13</b>Pattern QS in aVR con notch medio-QRS</span>
+          <p class="qnote">Combinazione descritta da Yamada come comune a tutte le aritmie dei muscoli infundibolari, banda parietale e banda settale.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="qavr" value="si"><span>Presente</span></label>
+            <label class="opt"><input type="radio" name="qavr" value="no"><span>Assente</span></label>
+            <label class="opt"><input type="radio" name="qavr" value="" checked><span>non valutabile</span></label>
+          </div>
+        </div>
+
+        <div class="btnrow">
+          <button class="btn ghost" id="resetMorfo">Azzera i campi</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Sedi compatibili</h2>
+        <p class="hint">Sedi ordinate per concordanza con i caratteri inseriti. La percentuale misura l'accordo con il profilo ECG atteso, non una probabilita' clinica.</p>
+        <div id="candList"><p class="empty">Seleziona almeno la morfologia in V1 per iniziare.</p></div>
+      </div>
+
+      <div class="mapbox">
+        <h3 style="margin:0 0 4px">Mappa delle sedi</h3>
+        <p class="hint" id="mapHint">Le sedi sono collocate sul preparato anatomico rispetto alle strutture etichettate nella figura originale. Passa il puntatore o clicca su un indicatore per il nome.</p>
+        <div class="viewtoggle">
+          <button type="button" data-v="ana" class="on">Anatomia</button>
+          <button type="button" data-v="ecg">Spazio ECG</button>
+        </div>
+
+        <div id="viewAna">
+          <div class="anawrap" id="anawrap">
+            <div class="anaimg" id="anaimg"></div>
+            <svg class="anahot" id="anaSvg" viewBox="0 0 410 410" role="img" aria-label="Sedi di origine collocate sul preparato anatomico"></svg>
+          </div>
+          <p class="anacap" id="anaCap">&nbsp;</p>
+          <p class="figlab" style="margin-top:12px">sedi al di sotto del piano valvolare, non collocabili su questa sezione</p>
+          <div class="chiprow" id="subval"></div>
+          <p class="figcap">Dettaglio della Central Illustration di Enriquez e collaboratori, J Am Coll Cardiol EP 2024;10:1206-22, riprodotta su autorizzazione. Le sigle bianche e le frecce rosse sono quelle degli autori; gli indicatori colorati sono collocazioni proprie di questo strumento rispetto a quelle strutture.</p>
+        </div>
+
+        <div id="viewEcg" style="display:none">
+          <p class="hint">Ogni sede occupa una posizione definita da transizione precordiale, proxy antero-posteriore, e asse frontale, proxy cranio-caudale. La croce indica il tracciato in esame.</p>
+          <svg class="map" id="map" viewBox="0 0 700 400" role="img" aria-label="Mappa delle sedi per transizione precordiale e asse frontale"></svg>
+        </div>
+
+        <div class="legendbar">
+          <span style="color:var(--rv)">&#9632;</span> ventricolo destro &nbsp;
+          <span style="color:var(--lv)">&#9632;</span> ventricolo sinistro &nbsp;
+          <span style="color:var(--epi)">&#9632;</span> sedi epicardiche o intramurali
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ============ INDICI ============ -->
+<section class="panel" id="p-indici">
+  <div class="cols">
+    <div>
+      <div class="card">
+        <h2>Misure sul tracciato</h2>
+        <p class="hint">Ampiezze in mV, durate in ms. Misura con calibro elettronico, guadagno uniforme, velocita' 100 mm/s dove possibile. I campi vuoti disattivano solo l'indice che li usa.</p>
+
+        <h3 style="margin:16px 0 6px">Battito ectopico</h3>
+        <div class="num">
+          <label>R in V1 <input type="number" step="0.01" id="i_rv1"></label>
+          <label>S in V1 <input type="number" step="0.01" id="i_sv1"></label>
+          <label>R in V2 <input type="number" step="0.01" id="i_rv2"></label>
+          <label>S in V2 <input type="number" step="0.01" id="i_sv2"></label>
+          <label>R in V3 <input type="number" step="0.01" id="i_rv3"></label>
+          <label>R in I <input type="number" step="0.01" id="i_ri"></label>
+        </div>
+        <div class="num" style="margin-top:9px">
+          <label>Durata R in V1 (ms) <input type="number" step="1" id="i_drv1"></label>
+          <label>Durata R in V2 (ms) <input type="number" step="1" id="i_drv2"></label>
+          <label>Durata QRS (ms) <input type="number" step="1" id="i_qrsd"></label>
+          <label>Transizione ectopico
+            <select id="i_trE"><option value="">-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+          </label>
+        </div>
+
+        <h3 style="margin:18px 0 6px">Battito sinusale di riferimento</h3>
+        <div class="num">
+          <label>R in V1 <input type="number" step="0.01" id="s_rv1"></label>
+          <label>R in V2 <input type="number" step="0.01" id="s_rv2"></label>
+          <label>S in V2 <input type="number" step="0.01" id="s_sv2"></label>
+          <label>R in V3 <input type="number" step="0.01" id="s_rv3"></label>
+          <label>Durata QRS (ms) <input type="number" step="1" id="s_qrsd"></label>
+          <label>Transizione sinusale
+            <select id="s_tr"><option value="">-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+          </label>
+        </div>
+
+        <h3 style="margin:18px 0 6px">Intervalli per l'origine epicardica</h3>
+        <div class="num">
+          <label>Pseudo-delta (ms) <input type="number" step="1" id="e_pdw"></label>
+          <label>IDT in V2 (ms) <input type="number" step="1" id="e_idt"></label>
+          <label>RS piu' breve (ms) <input type="number" step="1" id="e_rs"></label>
+          <label>Tempo alla max deflessione (ms) <input type="number" step="1" id="e_mdt"></label>
+        </div>
+        <div class="btnrow">
+          <button class="btn ghost" id="resetIdx">Azzera le misure</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Indici calcolati</h2>
+        <p class="hint">Ogni indice riporta il valore, la soglia pubblicata e l'orientamento che ne deriva.</p>
+        <div id="idxOut"></div>
+        <div class="callout">
+          Gli indici destro contro sinistro sono stati sviluppati su extrasistoli con morfologia tipo BBS, asse inferiore e transizione in V3, lo scenario in cui l'occhio sbaglia piu' spesso. Applicati fuori da quel contesto perdono accuratezza. Vanno inoltre ricalibrati quando il QRS sinusale e' alterato da un blocco di branca o da una rotazione cardiaca marcata, perche' due dei tre indici usano il battito sinusale come riferimento.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Le quattro misure per l'origine epicardica</h2>
+        <p class="hint">Pseudo-delta, IDT, RS piu' breve e MDI misurano lo stesso fenomeno, la lentezza dell'attivazione iniziale, con punti di repere diversi sullo stesso complesso.</p>
+        <div id="figMisure"></div>
+        <p class="figcap">Ricostruzione schematica. Le quattro barre partono tutte dall'inizio del QRS e differiscono per il punto di arrivo.</p>
+      </div>
+
+      <div class="card">
+        <h2>Come si legge la transizione</h2>
+        <p class="hint">Confronto fra battito sinusale ed ectopico nelle stesse derivazioni: e' il modo in cui TZ index e V2 transition ratio correggono la variabilita' anatomica individuale.</p>
+        <div id="figTransizione"></div>
+        <p class="figcap">Ricostruzione schematica. Una transizione dell'ectopico piu' tardiva di quella sinusale e' molto specifica per un'origine destra.</p>
+      </div>
+
+      <div class="card">
+        <h2>Come si misurano</h2>
+        <table>
+          <tbody>
+            <tr><td><b>Pseudo-delta</b></td><td>Dall'inizio del QRS al primo punto di deflessione rapida, in qualsiasi precordiale. Soglia 34 ms.</td></tr>
+            <tr><td><b>IDT</b></td><td>Dall'inizio del QRS al picco della R in V2. Soglia 85 ms, il criterio con la migliore sensibilita' fra quelli di Berruezo.</td></tr>
+            <tr><td><b>RS piu' breve</b></td><td>Dall'inizio del QRS al nadir della S, nella precordiale in cui l'intervallo e' minore. Soglia 121 ms.</td></tr>
+            <tr><td><b>MDI</b></td><td>Tempo alla deflessione precordiale di ampiezza massima diviso durata totale del QRS. Soglia 0.55.</td></tr>
+            <tr><td><b>Indice durata R</b></td><td>Durata della R, la maggiore fra V1 e V2, diviso durata del QRS. Soglia 50 %.</td></tr>
+            <tr><td><b>Indice ampiezza R/S</b></td><td>Rapporto R/S piu' elevato fra V1 e V2. Soglia 30 %.</td></tr>
+            <tr><td><b>Rapporto di durata</b></td><td>Durata del QRS ectopico diviso durata del QRS sinusale. Valore pari o superiore a 1.9 orienta verso la parete libera del RVOT.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ATLANTE ============ -->
+<section class="panel" id="p-atlante">
+  <div class="card">
+    <h2>Atlante delle sedi di origine</h2>
+    <p class="hint">Profilo ECG atteso e approccio procedurale per ciascuna sede. Cliccando su una riga la sede viene evidenziata nella mappa della scheda Morfologia.</p>
+    <p class="schemwarn">I tracciati sono ricostruzioni schematiche generate dai criteri codificati, non elettrocardiogrammi di pazienti</p>
+    <div style="overflow-x:auto">
+      <table id="atlante">
+        <thead><tr><th>Sede</th><th>Tracciato schematico</th><th>V1</th><th>Asse</th><th>Transizione</th><th>Firma elettrocardiografica e approccio</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <b>Cuspide non coronarica.</b> Confina con il tessuto atriale e non con miocardio ventricolare: aritmie ventricolari genuine da questa sede sono eccezionali. Una extrasistole apparentemente non coronarica va rivalutata come giunzionale o atriale con conduzione aberrante.
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Quando l'ablazione convenzionale non basta</h2>
+      <p class="hint">Situazioni identificate come le principali difficolta' procedurali attuali.</p>
+      <table><tbody>
+        <tr><td><b>Origine intramurale</b></td><td>Segnali precoci di ampiezza simile sui due versanti del setto, nessun sito di successo endocardico. Opzioni: radiofrequenza bipolare, erogazione sequenziale sui due versanti, ablazione con etanolo di una vena settale, elettroporazione.</td></tr>
+        <tr><td><b>Strutture intracavitarie</b></td><td>Muscoli papillari, false corde, banda moderatrice, muscoli infundibolari. Non visibili in scopia ne' sulla mappa elettroanatomica standard: serve ecocardiografia intracardiaca, e la stabilita' del catetere su una struttura mobile e' il fattore limitante. La criablazione e' un'opzione dopo insuccesso della radiofrequenza.</td></tr>
+        <tr><td><b>LV summit</b></td><td>Vicinanza alla biforcazione coronarica sinistra, grasso epicardico, origine talora profonda nella parete. Coronarografia obbligatoria prima dell'erogazione; possibili approcci dal LVOT, dalla grande vena cardiaca o per via pericardica.</td></tr>
+        <tr><td><b>Vicinanza al sistema di conduzione</b></td><td>Regione para-hisiana su entrambi i versanti del setto: mappare e documentare il potenziale hisiano, considerare la criablazione per la reversibilita' della lesione.</td></tr>
+        <tr><td><b>Valvola aortica calcifica o protesi meccanica</b></td><td>Preferibile l'approccio transettale con introduttore lungo orientabile rispetto al retrogrado transaortico.</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>Limiti della localizzazione ECG</h2>
+      <p style="font-size:13.5px;margin:0 0 10px">Alcune condizioni spostano sistematicamente i criteri e vanno riconosciute prima di applicarli:</p>
+      <table><tbody>
+        <tr><td><b>Rotazione cardiaca e conformazione toracica</b></td><td>Spostano la transizione precordiale di una derivazione o piu', in entrambe le direzioni. Gli indici che confrontano ectopico e sinusale nascono per correggere questo problema.</td></tr>
+        <tr><td><b>Cardiopatia strutturale</b></td><td>Cicatrici e alterazioni della conduzione modificano il vettore e allargano il QRS: i criteri validati su cuori sani perdono valore.</td></tr>
+        <tr><td><b>Conduzione preferenziale</b></td><td>La sede di origine e il punto di uscita elettrico possono essere distanti: l'ECG legge l'uscita, non l'origine.</td></tr>
+        <tr><td><b>Origine profonda o epicardica</b></td><td>L'attivazione iniziale lenta modifica l'inizio del QRS e falsa gli indici basati sui tempi.</td></tr>
+        <tr><td><b>Posizionamento degli elettrodi</b></td><td>Un solo spazio intercostale di differenza cambia la transizione. Vale la pena verificarne la sede prima di misurare.</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============ ILLUSTRAZIONE ============ -->
+<section class="panel" id="p-illu">
+  <div class="card">
+    <h2>Central Illustration, sedi di origine</h2>
+    <p class="hint">Sedici sedi con il rispettivo ECG a dodici derivazioni, ancorate al preparato anatomico. I riquadri sono cliccabili: aprono il confronto fra il tracciato originale ingrandito e la voce corrispondente dell'atlante.</p>
+    <div id="illuWrap"></div>
+    <p class="figcap" id="illuCredit">Enriquez A, Muser D, Markman TM, Garcia F. Mapping and ablation of premature ventricular complexes: state of the art. J Am Coll Cardiol EP 2024;10(6):1206-1222. Figura riprodotta su autorizzazione degli aventi diritto.</p>
+  </div>
+
+  <div class="card" id="illuDetailCard">
+    <h2 id="illuDetailTitle">Seleziona un riquadro</h2>
+    <div id="illuDetail"><p class="empty">Clicca uno dei sedici riquadri sulla figura, oppure usa il tasto di tabulazione e invio, per aprire il confronto fra tracciato originale e schema dell'atlante.</p></div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Corrispondenza fra le sigle della figura e l'atlante</h2>
+      <table id="illuMap"><thead><tr><th>Sigla</th><th>Voce dell'atlante</th><th>Nota</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Sedi dell'atlante non rappresentate nella figura</h2>
+      <p class="hint">La figura copre le sedi piu' frequenti. Queste restano da cercare quando il quadro non torna.</p>
+      <ul id="illuMissing" style="margin:0;padding-left:20px;font-size:13px;color:var(--ink-2)"></ul>
+      <div class="callout">
+        Confrontare il tracciato reale con lo schema serve anche a tarare l'occhio sui limiti dello schema: le ricostruzioni generate rendono il caso tipico, il tracciato pubblicato mostra ampiezze, incisure e transizioni di un caso vero.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SEGNI SPECIFICI ============ -->
+<section class="panel" id="p-segni">
+  <div class="cols">
+    <div class="card">
+      <h2>Dal segno alla sede</h2>
+      <p class="hint">Lettura inversa: si parte da un dettaglio riconoscibile sul tracciato e si arriva alla struttura.</p>
+      <table id="segni"><thead><tr><th>Segno sul tracciato</th><th>Sede suggerita</th></tr></thead><tbody></tbody></table>
+      <p class="secdiv">le sei firme in V1 e in derivazione I</p>
+      <div id="figFirme"></div>
+      <p class="figcap">Ricostruzioni schematiche dei pattern citati nella tabella.</p>
+    </div>
+    <div class="card">
+      <h2>I tre gradienti da tenere in mente</h2>
+      <p class="hint">Tutta la localizzazione ECG si riconduce a tre direzioni nello spazio, ciascuna letta su derivazioni diverse.</p>
+      <table><tbody>
+        <tr><td class="mono" style="width:34%"><b>destra &rarr; sinistra</b></td><td>V1 (tipo BBS verso tipo BBD) e derivazione I (positiva verso negativa mano a mano che la sede si sposta a sinistra e in avanti).</td></tr>
+        <tr><td class="mono"><b>base &rarr; apice</b></td><td>Polarita' netta in V6, da positiva a negativa. Le derivazioni inferiori passano da positive a negative con lo spostamento caudale.</td></tr>
+        <tr><td class="mono"><b>anteriore &rarr; posteriore</b></td><td>Transizione precordiale, progressivamente piu' precoce; ampiezza e durata della R in V1-V2, progressivamente maggiori.</td></tr>
+      </tbody></table>
+      <div id="figGradienti" style="margin-top:14px"></div>
+      <div class="callout">
+        A questi si aggiunge una quarta dimensione che non e' spaziale ma di profondita': l'endocardio da' un inizio di QRS rapido, l'epicardio e le sedi intramurali un inizio lento. Da qui pseudo-delta, IDT, RS piu' breve e MDI, che misurano tutti lo stesso fenomeno da angoli diversi.
+      </div>
+      <div id="figEndoEpi" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Setto contro parete libera</h2>
+      <p class="hint">La distinzione non si gioca sulla derivazione I ma su ampiezza, larghezza, incisure e timing della transizione.</p>
+      <div id="figSettoParete"></div>
+    </div>
+    <div class="card">
+      <h2>Le tre sedi che si somigliano di piu'</h2>
+      <p class="hint">RVOT medio-settale, cuspide coronarica destra e setto sinistro para-hisiano sono separate da pochi millimetri di setto e danno morfologie quasi sovrapponibili. Sono la causa piu' frequente di errore di localizzazione.</p>
+      <div id="figTreSedi"></div>
+      <p class="figcap">Ricostruzioni schematiche delle sole derivazioni che discriminano.</p>
+    </div>
+    <div class="card">
+      <h2>Perche' l'atlante non basta</h2>
+      <p style="font-size:13.5px;margin:0 0 10px">I tracciati schematici mostrano il caso didattico. Nella pratica tre fenomeni li deformano e vanno riconosciuti prima di confrontare:</p>
+      <table><tbody>
+        <tr><td class="mono" style="width:32%"><b>morfologie multiple</b></td><td>Punti di uscita diversi dalla stessa struttura, tipici di papillari, banda moderatrice e muscoli infundibolari, danno complessi che cambiano da battito a battito.</td></tr>
+        <tr><td class="mono"><b>conduzione preferenziale</b></td><td>L'uscita elettrica puo' essere lontana dall'origine: il tracciato indica la prima, la mappatura trova la seconda.</td></tr>
+        <tr><td class="mono"><b>rotazione e posizione degli elettrodi</b></td><td>Spostano la transizione di una o piu' derivazioni, nella stessa direzione per tutte le sedi.</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SPORTIVO ============ -->
+<section class="panel" id="p-sport">
+  <div class="card">
+    <h2>Due rischi diversi, due letture diverse</h2>
+    <p class="hint">E' la distinzione che regge tutta questa scheda, ed e' il punto in cui l'intuizione tradisce.</p>
+    <div class="cols" style="gap:16px">
+      <div>
+        <p class="secdiv" style="margin-top:0">asse del numero</p>
+        <p style="font-size:13.5px;margin:0 0 8px"><b>Cardiomiopatia da extrasistolia.</b> Dipende dal quanto. Un focolaio benigno del tratto di efflusso puo' produrre decine di migliaia di battiti al giorno e, con il tempo, ridurre la funzione ventricolare. Qui il burden conta, ed e' quello che stima la scheda Rischio cardiomiopatia.</p>
+      </div>
+      <div>
+        <p class="secdiv" style="margin-top:0">asse del substrato</p>
+        <p style="font-size:13.5px;margin:0 0 8px"><b>Cardiopatia sottostante e morte improvvisa.</b> Dipende dal come, non dal quanto: morfologia dell'ectopico, numero di morfologie, complessita', comportamento sotto sforzo, ECG basale. Il burden qui non aiuta, e nei dati piu' recenti si muove nella direzione opposta.</p>
+      </div>
+    </div>
+    <div class="callout warnc">
+      <b>Il paradosso del numero.</b> L'idea che tante extrasistoli significhino piu' rischio e' stata smentita. Nelle casistiche di Padova la correlazione fra numero di battiti e probabilita' di trovare una cicatrice ventricolare sinistra alla risonanza e' inversa: in una serie di 251 atleti con ECG ed ecocardiogramma normali, un numero elevato di extrasistoli, oltre 3300 al giorno, prediceva una risonanza <em>normale</em>. Il conteggio nelle 24 ore non e' piu' considerato l'indicazione principale ad approfondire per escludere una cardiomiopatia.
+    </div>
+    <div id="figQuadranti" style="margin-top:14px"></div>
+  </div>
+
+  <div class="cols">
+    <div>
+      <div class="card">
+        <h2>Caratteri dell'aritmia nell'atleta</h2>
+        <p class="hint">Morfologia in V1, asse e durata del QRS vengono presi dalla scheda Morfologia. Qui si aggiungono i caratteri che nell'atleta pesano di piu'.</p>
+
+        <div class="q">
+          <span class="qlabel">Numero di morfologie</span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="s_morf" value="uno"><span>Monomorfe</span></label>
+            <label class="opt"><input type="radio" name="s_morf" value="due"><span>Due o piu' morfologie</span></label>
+            <label class="opt"><input type="radio" name="s_morf" value="" checked><span>non noto</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel">Comportamento durante il test da sforzo massimale</span>
+          <p class="qnote">Il test va portato a esaurimento muscolare, non fermato all'85 per cento della frequenza massima teorica: alcune extrasistoli adrenergiche compaiono solo al picco.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="s_sforzo" value="giu"><span>Si riducono o scompaiono</span></label>
+            <label class="opt"><input type="radio" name="s_sforzo" value="uguale"><span>Persistono invariate</span></label>
+            <label class="opt"><input type="radio" name="s_sforzo" value="su"><span>Aumentano per numero o complessita'</span></label>
+            <label class="opt"><input type="radio" name="s_sforzo" value="" checked><span>non noto</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel">Complessita'</span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="s_compl" value="iso"><span>Solo isolate</span></label>
+            <label class="opt"><input type="radio" name="s_compl" value="cop"><span>Coppie</span></label>
+            <label class="opt"><input type="radio" name="s_compl" value="tvns"><span>TV non sostenuta</span></label>
+            <label class="opt"><input type="radio" name="s_compl" value="" checked><span>non noto</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel">ECG basale</span>
+          <div class="opts" id="s_ecg">
+            <label class="opt"><input type="checkbox" value="tneg"><span>T negative laterali o infero-laterali</span></label>
+            <label class="opt"><input type="checkbox" value="bassov"><span>Bassi voltaggi periferici</span></label>
+            <label class="opt"><input type="checkbox" value="q"><span>Onde Q patologiche</span></label>
+            <label class="opt"><input type="checkbox" value="altro"><span>Altra anomalia non comune</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel">Anamnesi</span>
+          <div class="opts" id="s_anam">
+            <label class="opt"><input type="checkbox" value="fam"><span>Familiarita' per morte improvvisa o cardiomiopatia</span></label>
+            <label class="opt"><input type="checkbox" value="sinc"><span>Sincope inspiegata</span></label>
+            <label class="opt"><input type="checkbox" value="sint"><span>Sintomi durante sforzo</span></label>
+            <label class="opt"><input type="checkbox" value="master"><span>Atleta master, oltre 35 anni</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel">Ecocardiogramma</span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="s_eco" value="norm"><span>Normale</span></label>
+            <label class="opt"><input type="radio" name="s_eco" value="anom"><span>Anomalo</span></label>
+            <label class="opt"><input type="radio" name="s_eco" value="" checked><span>non noto</span></label>
+          </div>
+        </div>
+
+        <div class="q">
+          <span class="qlabel">Extrasistoli nelle 24 ore</span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="s_burden" value="poche"><span>Poche, meno di 500</span></label>
+            <label class="opt"><input type="radio" name="s_burden" value="medie"><span>500-3300</span></label>
+            <label class="opt"><input type="radio" name="s_burden" value="molte"><span>Oltre 3300</span></label>
+            <label class="opt"><input type="radio" name="s_burden" value="" checked><span>non noto</span></label>
+          </div>
+        </div>
+
+        <div class="q" id="qCalo" style="display:none">
+          <span class="qlabel">Pattern qR contemporaneo in aVR e in V1</span>
+          <p class="qnote">Da valutare quando l'ectopico e' tipo BBD ad asse superiore o intermedio. Nella casistica di Calo' e collaboratori questa combinazione si e' trovata solo negli atleti senza cicatrice.</p>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="s_qr" value="si"><span>Presente in entrambe</span></label>
+            <label class="opt"><input type="radio" name="s_qr" value="no"><span>Assente</span></label>
+            <label class="opt"><input type="radio" name="s_qr" value="" checked><span>non valutato</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Interpretazione</h2>
+        <div id="sportOut"><p class="empty">Compila la scheda Morfologia e i campi qui accanto.</p></div>
+      </div>
+
+      <div class="card">
+        <h2>Score ECG per la cicatrice ventricolare sinistra</h2>
+        <p class="hint">Applicabile agli atleti con extrasistoli tipo BBD. Sette variabili dell'ECG basale, una lettura sola.</p>
+        <div class="opts" id="s_score" style="flex-direction:column;align-items:stretch">
+          <label class="opt"><input type="checkbox" value="v1"><span>Bassi voltaggi del QRS nelle derivazioni periferiche</span></label>
+          <label class="opt"><input type="checkbox" value="v2"><span>T negative nelle derivazioni inferiori</span></label>
+          <label class="opt"><input type="checkbox" value="v3"><span>T negative in I e aVL</span></label>
+          <label class="opt"><input type="checkbox" value="v4"><span>T negative da V4 a V6</span></label>
+          <label class="opt"><input type="checkbox" value="v5"><span>Emiblocco posteriore sinistro</span></label>
+          <label class="opt"><input type="checkbox" value="v6"><span>Onde Q patologiche</span></label>
+          <label class="opt"><input type="checkbox" value="v7"><span>Scarsa progressione della R nelle precordiali destre</span></label>
+        </div>
+        <div id="scoreOut" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Morfologie comuni e non comuni</h2>
+      <table><thead><tr><th>Pattern</th><th>Origine</th><th>Categoria</th></tr></thead><tbody>
+        <tr><td class="mono">Tipo BBS, asse inferiore</td><td>Tratto di efflusso destro o sinistro, infundibolare</td><td><span class="pillok">comune</span></td></tr>
+        <tr><td class="mono">Tipo BBD, asse superiore, QRS inferiore a 130 ms</td><td>Fascicolo posteriore sinistro</td><td><span class="pillok">comune</span></td></tr>
+        <tr><td class="mono">Tipo BBS, asse intermedio o superiore</td><td>Ventricolo destro o setto</td><td><span class="pillko">non comune</span></td></tr>
+        <tr><td class="mono">Tipo BBS, QRS pari o superiore a 130 ms, asse inferiore, RS in V1 con R oltre 30 ms, transizione in V1-V2</td><td>Setto interventricolare</td><td><span class="pillko">non comune</span></td></tr>
+        <tr><td class="mono">Tipo BBD, QRS largo, asse superiore o intermedio</td><td>Parete libera laterale sinistra</td><td><span class="pillko">non comune</span></td></tr>
+        <tr><td class="mono">Morfologie multiple, soprattutto se sia BBD sia BBS</td><td>Variabile</td><td><span class="pillko">non comune</span></td></tr>
+      </tbody></table>
+      <div class="callout">
+        Le extrasistoli comuni si riducono tipicamente sotto sforzo. Un aumento di numero o complessita' al crescere del carico ribalta la lettura anche quando la morfologia e' comune. Nel sospetto di tachicardia ventricolare polimorfa catecolaminergica il quadro tipico e' la comparsa sotto sforzo di morfologie multiple, sia BBD sia BBS, che peggiorano progressivamente.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>I numeri</h2>
+      <table><tbody>
+        <tr><td>Cicatrice non ischemica alla risonanza in atleti con ECG, ecocardiogramma e familiarita' negativi</td><td class="mono">11 %</td></tr>
+        <tr><td>Cicatrice in atleti con extrasistoli tipo BBD monomorfe e restante valutazione normale</td><td class="mono">29 %</td></tr>
+        <tr><td>Stessa coorte, asse superiore o intermedio contro asse inferiore</td><td class="mono">38 % vs 10 %</td></tr>
+        <tr><td>Cicatrice se le extrasistoli persistono o peggiorano allo sforzo, contro riduzione</td><td class="mono">47 % vs 17 %</td></tr>
+        <tr><td>Atleti olimpici con aritmie ventricolari: pattern non comuni</td><td class="mono">58 %</td></tr>
+        <tr><td>Cardiopatia diagnosticata nel follow up, tutti con pattern non comune</td><td class="mono">0.6 % anno</td></tr>
+        <tr><td>Eventi aritmici maggiori a 3 anni in atleti con cicatrice non ischemica, in gran parte durante attivita' sportiva</td><td class="mono">22 %</td></tr>
+        <tr><td>Aumento delle diagnosi di substrato patologico aggiungendo il test da sforzo allo screening</td><td class="mono">+75 %</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Percorso diagnostico</h2>
+      <table><tbody>
+        <tr><td class="mono" style="width:30%"><b>primo livello</b></td><td>Anamnesi personale e familiare, esame obiettivo, ECG a riposo, test da sforzo massimale fino a esaurimento, monitoraggio ECG delle 24 ore preferibilmente a dodici derivazioni e comprendente una seduta di allenamento, ecocardiogramma.</td></tr>
+        <tr><td class="mono"><b>risonanza magnetica</b></td><td>Indicata se il primo livello e' anomalo, oppure, anche con ecocardiogramma normale, per morfologia non comune, morfologie multiple, complessita', o aumento delle aritmie sotto sforzo.</td></tr>
+        <tr><td class="mono"><b>oltre</b></td><td>Angio TC coronarica nel sospetto ischemico, test genetico, ECG ad alta risoluzione, e in casi molto selezionati mappaggio di voltaggio endocardico e biopsia endomiocardica, in centri con esperienza sia nella tecnica sia nella valutazione dell'atleta.</td></tr>
+        <tr><td class="mono"><b>una singola extrasistole</b></td><td>Le raccomandazioni piu' diffuse suggeriscono di approfondire con due o piu' extrasistoli sull'ECG basale. Il gruppo di Padova ritiene che anche una sola extrasistole di morfologia non comune vada considerata un campanello.</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>Trappole della risonanza nell'atleta</h2>
+      <table><tbody>
+        <tr><td><b>Punti di inserzione del ventricolo destro</b></td><td>Late gadolinium enhancement limitato ai punti di giunzione del ventricolo destro sul setto: si trova fino a un terzo degli atleti di resistenza sani e, isolato, non va considerato patologico.</td></tr>
+        <tr><td><b>Stria mediomurale settale basale</b></td><td>Puo' corrispondere a un ramo perforante settale invece che a fibrosi.</td></tr>
+        <tr><td><b>Valori di riferimento</b></td><td>La risonanza misura volumi maggiori e spessori minori rispetto all'ecocardiografia: usare riferimenti specifici per risonanza e per atleti.</td></tr>
+        <tr><td><b>Conferma</b></td><td>Il reperto va confermato su due piani ortogonali, con tempo di inversione corretto.</td></tr>
+      </tbody></table>
+      <div class="callout">
+        Quando la cicatrice c'e', il pattern tipico e' subepicardico o mediomurale, con distribuzione a stria nelle pareti laterale e infero-laterale. Un coinvolgimento ad anello, su almeno tre segmenti contigui nella stessa sezione in asse corto, si associa a una prognosi peggiore.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Idoneita'</h2>
+    <p style="font-size:13.5px;margin:0 0 10px">Documenti europei e statunitensi collocano la cicatrice ventricolare sinistra non ischemica nel capitolo delle miocarditi. L'attivita' agonistica non e' raccomandata quando la cicatrice si associa a disfunzione ventricolare sinistra oppure ad aritmie clinicamente rilevanti, cioe' frequenti o complesse. In presenza di enhancement isolato, senza disfunzione e senza aritmie rilevanti, non ci sono al momento prove di un aumento del rischio di morte improvvisa durante sforzo, ma l'atleta va comunque mantenuto sotto sorveglianza clinica. Resta irrisolto se la scomparsa dell'enhancement debba essere richiesta prima del rientro.</p>
+    <div class="callout warnc">
+      Questa scheda organizza la letteratura, non sostituisce il giudizio di idoneita', che in Italia segue i protocolli COCIS e la valutazione del medico dello sport.
+    </div>
+  </div>
+</section>
+
+<!-- ============ RISCHIO ============ -->
+<section class="panel" id="p-rischio">
+  <div class="cols">
+    <div>
+      <div class="card">
+        <h2>Determinanti del rischio</h2>
+        <p class="hint">Fattori associati alla cardiomiopatia PVC-indotta in studi prevalentemente trasversali. Nessuno e' un cut-off decisionale isolato.</p>
+
+        <div class="q">
+          <span class="qlabel">Burden nelle 24 ore</span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="burden" value="a"><span>&lt; 5 %</span></label>
+            <label class="opt"><input type="radio" name="burden" value="b"><span>5-10 %</span></label>
+            <label class="opt"><input type="radio" name="burden" value="c"><span>10-20 %</span></label>
+            <label class="opt"><input type="radio" name="burden" value="d"><span>&gt; 20 %</span></label>
+            <label class="opt"><input type="radio" name="burden" value="" checked><span>non noto</span></label>
+          </div>
+        </div>
+        <div class="q">
+          <span class="qlabel">Durata del QRS ectopico</span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="rqrs" value="hi"><span>&ge; 150 ms</span></label>
+            <label class="opt"><input type="radio" name="rqrs" value="lo"><span>&lt; 150 ms</span></label>
+            <label class="opt"><input type="radio" name="rqrs" value="" checked><span>non noto</span></label>
+          </div>
+        </div>
+        <div class="q">
+          <span class="qlabel">Sede stimata</span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="rsede" value="epi"><span>Epicardica o intramurale</span></label>
+            <label class="opt"><input type="radio" name="rsede" value="non"><span>Non da tratto di efflusso</span></label>
+            <label class="opt"><input type="radio" name="rsede" value="ot"><span>Tratto di efflusso</span></label>
+            <label class="opt"><input type="radio" name="rsede" value="" checked><span>non noto</span></label>
+          </div>
+        </div>
+        <div class="q">
+          <span class="qlabel">Altri elementi</span>
+          <div class="opts" id="rflags">
+            <label class="opt"><input type="checkbox" value="asint"><span>Del tutto asintomatico</span></label>
+            <label class="opt"><input type="checkbox" value="interp"><span>Extrasistoli interpolate</span></label>
+            <label class="opt"><input type="checkbox" value="circ"><span>Assenza di variazione circadiana</span></label>
+            <label class="opt"><input type="checkbox" value="maschio"><span>Sesso maschile</span></label>
+            <label class="opt"><input type="checkbox" value="multi"><span>Morfologie multiple</span></label>
+            <label class="opt"><input type="checkbox" value="lunga"><span>Esposizione da molti anni</span></label>
+            <label class="opt"><input type="checkbox" value="dilat"><span>Dilatazione VS o GLS ridotto</span></label>
+            <label class="opt"><input type="checkbox" value="corto"><span>Accoppiamento molto breve</span></label>
+          </div>
+        </div>
+        <div class="q">
+          <span class="qlabel">Frazione di eiezione</span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="ef" value="norm"><span>&ge; 52 %</span></label>
+            <label class="opt"><input type="radio" name="ef" value="mild"><span>41-51 %</span></label>
+            <label class="opt"><input type="radio" name="ef" value="red"><span>&le; 40 %</span></label>
+            <label class="opt"><input type="radio" name="ef" value="" checked><span>non noto</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Sintesi</h2>
+        <div id="riskOut"><p class="empty">Compila i campi per ottenere la sintesi.</p></div>
+      </div>
+      <div class="card">
+        <h3>Riferimenti quantitativi</h3>
+        <table><tbody>
+          <tr><td>Burden che separa meglio i pazienti con e senza cardiomiopatia in una casistica ampia</td><td class="mono">24 %</td></tr>
+          <tr><td>Soglia oltre la quale la cardiomiopatia diventa realistica anche senza altri fattori</td><td class="mono">10-20 %</td></tr>
+          <tr><td>Durata del QRS ectopico associata a maggior rischio</td><td class="mono">&gt; 150 ms</td></tr>
+          <tr><td>Burden necessario a produrre disfunzione con QRS ectopico &ge; 150 ms rispetto a QRS piu' stretto</td><td class="mono">22 % vs 28 %</td></tr>
+          <tr><td>Origine destra rispetto a sinistra: burden soglia riportato</td><td class="mono">10 % vs 20 %</td></tr>
+        </tbody></table>
+        <div class="callout warnc">
+          La cardiomiopatia PVC-indotta e' in parte una diagnosi retrospettiva: si conferma documentando il recupero della funzione dopo soppressione efficace dell'ectopia. Prima di attribuire la disfunzione alle extrasistoli va escluso che le extrasistoli siano invece la spia di una cardiopatia strutturale, e in questo la risonanza magnetica cardiaca ha un ruolo centrale, in particolare per morfologie non da tratto di efflusso o multiple.
+        </div>
+        <div class="callout warnc">
+          Questa scheda stima il rischio legato al <b>numero</b>, cioe' la cardiomiopatia da extrasistolia. E' un asse diverso da quello del substrato: un burden elevato non aumenta la probabilita' di trovare una cardiopatia sottostante, e nelle casistiche sull'atleta la riduce. Per la lettura orientata al substrato si veda la scheda Atleta.
+        </div>
+        <div class="callout">
+          Un accoppiamento molto breve, specie in extrasistoli a QRS stretto da rete di Purkinje, banda moderatrice o muscoli papillari, sposta l'attenzione dalla cardiomiopatia al rischio di innesco di fibrillazione ventricolare, che e' un problema clinico diverso e piu' urgente.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REFERTO ============ -->
+<section class="panel" id="p-referto">
+  <div class="card">
+    <h2>Testo generato</h2>
+    <p class="hint">Bozza di descrizione morfologica costruita sui dati inseriti nelle altre schede. Modificabile prima della copia.</p>
+    <textarea id="refertoBox" spellcheck="false"></textarea>
+    <div class="btnrow">
+      <button class="btn" id="btnCopia">Copia il testo</button>
+      <button class="btn ghost" id="btnRigenera">Rigenera dai dati</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BIBLIOGRAFIA ============ -->
+<section class="panel" id="p-biblio">
+  <div class="keyref">
+    <p><b>I due lavori su cui e' costruito questo strumento.</b></p>
+    <p>Yamada T. <b>Twelve-lead electrocardiographic localization of idiopathic premature ventricular contraction origins.</b> J Cardiovasc Electrophysiol 2019;30:2603-17. <a href="https://pubmed.ncbi.nlm.nih.gov/31502322/" target="_blank" rel="noopener">PMID 31502322</a><br>
+    <span style="color:var(--ink-2)">Da qui la gerarchia dei caratteri generali, morfologia in V1, asse, polarita' in V6, durata del QRS, transizione precordiale, MDI, e i segni specifici delle singole strutture.</span></p>
+    <p>Enriquez A, Muser D, Markman TM, Garcia F. <b>Mapping and ablation of premature ventricular complexes: state of the art.</b> JACC Clin Electrophysiol 2024;10:1206-22. <a href="https://pubmed.ncbi.nlm.nih.gov/38639702/" target="_blank" rel="noopener">PMID 38639702</a><br>
+    <span style="color:var(--ink-2)">Da qui le relazioni anatomiche, gli approcci procedurali per sede e la trattazione delle situazioni difficili, origine intramurale, strutture intracavitarie, vicinanza a coronarie e sistema di conduzione.</span></p>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="card">
+        <h2>Approccio generale e revisioni</h2>
+        <ol class="refs" id="ref1"></ol>
+      </div>
+      <div class="card">
+        <h2>Destro contro sinistro nei tratti di efflusso</h2>
+        <ol class="refs" id="ref2"></ol>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Origine epicardica, intramurale, LV summit</h2>
+        <ol class="refs" id="ref3"></ol>
+      </div>
+      <div class="card">
+        <h2>Strutture intracavitarie, fascicoli, anuli</h2>
+        <ol class="refs" id="ref4"></ol>
+      </div>
+      <div class="card">
+        <h2>Burden e cardiomiopatia PVC-indotta</h2>
+        <ol class="refs" id="ref5"></ol>
+      </div>
+      <div class="card">
+        <h2>L'atleta</h2>
+        <ol class="refs" id="ref6"></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  Strumento di supporto alla lettura dell'ECG destinato a uso professionale. La localizzazione elettrocardiografica resta una stima: la mappatura elettroanatomica e il pace mapping restano il riferimento, e l'ECG identifica il punto di uscita elettrico, non necessariamente la sede di origine. Nessun dato viene trasmesso o salvato fuori da questa pagina.
+</footer>
+
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+
+/* =========================================================
+   1. Database delle sedi
+   Profilo ECG atteso secondo Yamada (J Cardiovasc Electrophysiol 2019)
+   e approcci procedurali secondo Enriquez et al (JACC Clin EP 2024)
+   ========================================================= */
+var SITES = [
+ {id:"rvot_sept", nome:"RVOT settale", abbr:"RVOT-S", reg:"RV", x:3.5, y:1.00,
+  bbb:["lbbb"], asse:["inf"], v6pol:["pos"], qrs:["narrow","mid"], trans:["V3","V4"], mdi:["lo"],
+  leadI:[], v6:["noS"], notch:["no"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"QS oppure rS con r minima", asseTxt:"Inferiore",
+  firma:"R monofasica alta e stretta in II, III, aVF; S profonda quasi a QS in aVR e aVL; transizione in V3-V4; QRS relativamente stretto senza notching. La derivazione I distingue il settore: positiva nelle sedi postero-settali, multifasica in quelle medio-settali, negativa in quelle antero-settali, perche' la porzione anteriore del RVOT e' piu' spostata a sinistra.",
+  note:"Sede piu' frequente in assoluto fra le aritmie ventricolari idiopatiche.",
+  abl:"Mappatura di attivazione e pace mapping sotto la valvola polmonare, radiofrequenza a irrigazione. Resa elevata e rischio contenuto."},
+
+ {id:"rvot_fw", nome:"RVOT parete libera", abbr:"RVOT-PL", reg:"RV", x:4.5, y:1.00,
+  bbb:["lbbb"], asse:["inf"], v6pol:["pos"], qrs:["mid","wide"], trans:["V4","V5"], mdi:["lo"],
+  leadI:["neg","iso"], v6:["noS"], notch:["si"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"rS o QS", asseTxt:"Inferiore",
+  firma:"QRS piu' largo rispetto al settore settale, notching della R nelle derivazioni inferiori, R inferiori piu' basse e slargate, transizione tardiva in V4 o oltre. Un rapporto fra durata del QRS ectopico e durata del QRS sinusale pari o superiore a 1.9 orienta verso la parete libera.",
+  note:"Circa un quinto o un quarto delle aritmie del RVOT. Notching delle inferiori con R maggiore o uguale a S in V4 e' il criterio di Dixit.",
+  abl:"Parete sottile: erogazione con potenza controllata e attenzione al rischio di perforazione. La stabilita' del catetere e' minore che sul setto."},
+
+ {id:"psc", nome:"Cuspidi polmonari e arteria polmonare", abbr:"PSC", reg:"RV", x:3.0, y:1.10,
+  bbb:["lbbb"], asse:["inf"], v6pol:["pos"], qrs:["mid"], trans:["V2","V3"], mdi:["lo"],
+  leadI:[], v6:["noS"], notch:["no"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"rS, con r talvolta piu' ampia del RVOT sottovalvolare", asseTxt:"Inferiore netto",
+  firma:"R nelle derivazioni inferiori di ampiezza maggiore rispetto al RVOT sottovalvolare, rapporto fra ampiezze in aVL e aVR elevato, transizione intorno a V3 o lievemente piu' precoce. Il miocardio si estende sopra il piano valvolare in forma di manicotti.",
+  note:"Da cercare quando la mappatura sotto la valvola polmonare non trova segnali precoci. La cuspide destra e' la piu' spesso implicata.",
+  abl:"Il catetere va portato sopra il piano valvolare e stabilizzato nella cuspide; utile la ricostruzione dei seni polmonari sulla mappa."},
+
+ {id:"ifm", nome:"Muscoli infundibolari, banda parietale e settale", abbr:"IFM", reg:"RV", x:3.8, y:0.88,
+  bbb:["lbbb"], asse:["inf"], v6pol:["pos"], qrs:["mid","wide"], trans:["V3","V4"], mdi:[],
+  leadI:[], v6:["noS"], notch:["si"], qI:["no"], qinf:["no"], qavl:["no"], qavr:["si"],
+  v1:"rS", asseTxt:"Inferiore, piu' spesso sinistro",
+  firma:"Morfologia tipo BBS con asse inferiore, pattern QS in aVR e notch nella porzione media del QRS come elementi comuni a tutte le sedi infundibolari. La derivazione I separa le due bande: R nella banda parietale, spesso S in quella settale. L'attivazione iniziale e' lenta come nelle origini epicardiche, coerente con una sede profonda rispetto alla superficie endocardica.",
+  note:"Descritte da Yamada in circa il 6 per cento delle aritmie di origine ventricolare destra. Durante l'aritmia si registra sempre un potenziale ventricolare di campo lontano precoce nella regione hisiana, indipendentemente dalla banda coinvolta.",
+  abl:"Struttura muscolare non visibile in scopia ne' sulla mappa standard: l'ecocardiografia intracardiaca e' molto utile. Contatto e stabilita' su un rilievo muscolare sono il fattore limitante."},
+
+ {id:"ta_sept", nome:"Anulus tricuspidale settale e regione para-hisiana destra", abbr:"TA-S", reg:"RV", x:3.0, y:0.70,
+  bbb:["lbbb"], asse:["inf"], v6pol:["pos"], qrs:["narrow","mid"], trans:["V2","V3"], mdi:["lo"],
+  leadI:["pos"], v6:["noS"], notch:["no"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"rS", asseTxt:"Inferiore, con R inferiori di ampiezza modesta",
+  firma:"Tipo BBS con transizione precoce, derivazione I e aVL positive, R inferiori di ampiezza contenuta, QRS relativamente stretto per la vicinanza al sistema di conduzione.",
+  note:"Il metodo delle posizioni orarie sull'anulus aiuta a definire il settore prima della procedura.",
+  abl:"Sede a rischio di blocco atrioventricolare: documentare il potenziale hisiano, erogare a distanza di sicurezza e considerare la criablazione per la reversibilita' della lesione."},
+
+ {id:"ta_fw", nome:"Anulus tricuspidale parete libera", abbr:"TA-PL", reg:"RV", x:4.3, y:0.56,
+  bbb:["lbbb"], asse:["inf","disc"], v6pol:["pos"], qrs:["mid","wide"], trans:["V4","V5"], mdi:["lo"],
+  leadI:["pos"], v6:["noS"], notch:["si"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"rS o QS", asseTxt:"Inferiore o intermedio",
+  firma:"Tipo BBS con transizione tardiva, notching frequente, derivazione I positiva, R inferiori di basso voltaggio; QRS piu' largo delle sedi settali.",
+  note:"Le aritmie anulari tricuspidaliche rendono conto di circa un decimo delle forme di origine destra.",
+  abl:"Parete sottile e anulus mobile: la stabilita' del catetere migliora con introduttore orientabile."},
+
+ {id:"rv_pap", nome:"Muscoli papillari destri e banda moderatrice", abbr:"MP-VD", reg:"RV", x:4.2, y:0.26,
+  bbb:["lbbb"], asse:["sup","disc"], v6pol:[], qrs:["mid","wide"], trans:["V4","V5"], mdi:["lo"],
+  leadI:["pos"], v6:[], notch:["si"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"rS", asseTxt:"Superiore o intermedio",
+  firma:"Tipo BBS con asse superiore e transizione tardiva; morfologia variabile da battito a battito per punti di uscita multipli lungo le connessioni con la rete di Purkinje.",
+  note:"Le extrasistoli dalla banda moderatrice hanno spesso accoppiamento breve e sono un innesco riconosciuto di fibrillazione ventricolare idiopatica.",
+  abl:"Ecocardiografia intracardiaca praticamente indispensabile per identificare la struttura e verificare il contatto. Criablazione come alternativa dopo insuccesso della radiofrequenza."},
+
+ {id:"rv_apex", nome:"Apice e parete inferiore del ventricolo destro", abbr:"AP-VD", reg:"RV", x:4.6, y:0.08,
+  bbb:["lbbb"], asse:["sup"], v6pol:["neg"], qrs:["wide"], trans:["V4","V5"], mdi:["lo"],
+  leadI:["pos"], v6:["S"], notch:["si"], qI:["no"], qinf:[], qavl:["no"], qavr:[],
+  v1:"QS", asseTxt:"Superiore",
+  firma:"Tipo BBS con asse superiore marcato, QRS largo, polarita' negativa in V6, transizione molto tardiva o assente.",
+  note:"Con questa morfologia va escluso un substrato strutturale, in particolare una cardiomiopatia aritmogena del ventricolo destro.",
+  abl:"Prima della procedura conviene completare la caratterizzazione con imaging avanzato: il quadro potrebbe non essere idiopatico."},
+
+ {id:"lv_ph", nome:"Setto sinistro sottovalvolare para-hisiano", abbr:"VS-paraHis", reg:"LV", x:2.45, y:0.85,
+  bbb:["lbbb"], asse:["inf","disc"], v6pol:["pos"], qrs:["narrow","mid"], trans:["V2","V3"], mdi:["lo"],
+  leadI:["pos"], v6:["noS"], notch:["no"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"rS", asseTxt:"Inferiore sinistro",
+  firma:"Porzione del setto sinistro subito sotto la valvola aortica, vicina al fascio di His e al setto membranoso. Morfologia molto simile a quella della cuspide coronarica destra: tipo BBS, asse inferiore sinistro, transizione precoce in V2-V3. Yamada indica come elementi distintivi la polarita' negativa in III e quella positiva in aVL.",
+  note:"Confina con la cuspide destra sul versante opposto del setto: le due sedi vanno considerate insieme quando la transizione e' precoce e la derivazione I e' positiva.",
+  abl:"Approccio retrogrado transaortico o transettale. Va mappato il potenziale hisiano prima di erogare; la criablazione limita il rischio di blocco atrioventricolare."},
+
+ {id:"lvot_sub", nome:"LVOT sottovalvolare e setto basale sinistro", abbr:"LVOT-sub", reg:"LV", x:1.85, y:0.95,
+  bbb:["lbbb"], asse:["inf"], v6pol:["pos"], qrs:["mid"], trans:["V1","V2"], mdi:["lo"],
+  leadI:["pos","iso"], v6:["S"], notch:["no"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"rS con r ampia e prolungata", asseTxt:"Inferiore",
+  firma:"Tipo BBS con transizione precoce, in V2 o prima, onda S presente in V5-V6 come segno di origine sotto il piano valvolare, R di durata e ampiezza aumentate in V1-V2 rispetto alle sedi destre.",
+  note:"La presenza della S laterale e' l'elemento che separa la sede infravalvolare da quella delle cuspidi aortiche.",
+  abl:"Accesso retrogrado transaortico oppure transettale con introduttore lungo orientabile, quest'ultimo preferibile con valvola aortica calcifica o protesi meccanica."},
+
+ {id:"rcc", nome:"Cuspide coronarica destra", abbr:"RCC", reg:"LV", x:2.55, y:1.02,
+  bbb:["lbbb"], asse:["inf"], v6pol:["pos"], qrs:["mid"], trans:["V2","V3"], mdi:["lo"],
+  leadI:["pos"], v6:["noS"], notch:["no"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"rS con indice di durata della R aumentato", asseTxt:"Inferiore netto",
+  firma:"Derivazione I positiva e spesso incisa, transizione in V2-V3, indice di durata della R pari o superiore al 50 per cento e indice di ampiezza R/S pari o superiore al 30 per cento in V1 o V2. Ampiezza della R in I pari o superiore a 0.45 mV nei casi con transizione in V3.",
+  note:"La sede piu' insidiosa: confina posteriormente con il RVOT medio-settale e anteriormente con il setto sinistro para-hisiano, e le tre morfologie possono essere quasi sovrapponibili.",
+  abl:"Coronarografia o angiografia della radice aortica prima dell'erogazione per verificare la distanza dall'ostio coronarico destro; utile l'ecocardiografia intracardiaca."},
+
+ {id:"lcc", nome:"Cuspide coronarica sinistra", abbr:"LCC", reg:"LV", x:1.5, y:1.00,
+  bbb:["lbbb"], asse:["inf"], v6pol:["pos"], qrs:["mid"], trans:["V1","V2"], mdi:["lo"],
+  leadI:["neg","iso"], v6:["noS"], notch:["no"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"pattern multifasico a W o a M", asseTxt:"Inferiore netto",
+  firma:"rS o QS in derivazione I, transizione precoce in V1-V2, pattern multifasico in V1 che riflette l'attivazione transettale iniziale.",
+  note:"La cuspide da cui si origina la maggior parte delle aritmie della radice aortica.",
+  abl:"Angiografia della radice e visualizzazione dell'ostio coronarico sinistro prima di erogare. Il seno si raggiunge per via retrograda."},
+
+ {id:"lrcc", nome:"Giunzione fra cuspide sinistra e destra", abbr:"L-RCC", reg:"LV", x:2.05, y:1.08,
+  bbb:["lbbb"], asse:["inf"], v6pol:["pos"], qrs:["mid"], trans:["V2"], mdi:["lo"],
+  leadI:[], v6:["noS"], notch:["no"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"qrS con doppia incisura", asseTxt:"Inferiore netto",
+  firma:"Pattern qrS in V1-V2 con doppio notch, considerato la firma piu' specifica della giunzione. La derivazione I puo' essere positiva, negativa o isoelettrica perche' la struttura si trova praticamente sulla linea mediana.",
+  note:"Corrisponde al triangolo interleaflet fra le due cuspidi coronariche, in continuita' con il setto interventricolare.",
+  abl:"Erogazione nel triangolo interleaflet, spesso efficace con basse potenze. Verificare sempre la distanza dai due ostii coronarici."},
+
+ {id:"amc", nome:"Continuita' aorto-mitralica", abbr:"AMC", reg:"LV", x:1.0, y:0.88,
+  bbb:["rbbb","lbbb"], asse:["inf"], v6pol:["pos"], qrs:["mid"], trans:["conc","V1"], mdi:["lo"],
+  leadI:["neg","iso"], v6:["noS"], notch:["no"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"qR, firma caratteristica", asseTxt:"Inferiore",
+  firma:"Pattern qR in V1, concordanza positiva precordiale, R monofasica da V2 a V6, derivazione I negativa. Il QRS resta relativamente stretto perche' la sede e' endocardica e basale.",
+  note:"La sede piu' posteriore del vestibolo sinistro. La q iniziale in V1 la separa dalle cuspidi aortiche.",
+  abl:"Raggiungibile per via retrograda o transettale. La regione e' fibrosa e talvolta richiede potenze piu' elevate o cateteri a punta larga."},
+
+ {id:"intramural", nome:"Origine intramurale del setto basale sinistro", abbr:"Intramurale", reg:"EPI", x:2.2, y:1.14,
+  bbb:["lbbb","rbbb"], asse:["inf"], v6pol:["pos"], qrs:["wide"], trans:["V1","V2","V3"], mdi:["hi"],
+  leadI:[], v6:[], notch:["si"], qI:["no"], qinf:["no"], qavl:[], qavr:[],
+  v1:"variabile, talora con riduzione improvvisa della R in V2 rispetto a V1 e V3", asseTxt:"Inferiore",
+  firma:"Transizione precoce con QRS largo e MDI elevato in assenza di un sito endocardico chiaramente precoce. Il pattern break in V2, cioe' la caduta di ampiezza della R in V2 rispetto alle derivazioni adiacenti, e' un ulteriore indizio. In sala si riconosce perche' i segnali precoci hanno ampiezza e precocita' simili sui due versanti del setto.",
+  note:"Una delle due o tre cause principali di insuccesso dell'ablazione delle extrasistoli idiopatiche, insieme al LV summit e alle strutture intracavitarie.",
+  abl:"Radiofrequenza bipolare fra i due versanti, erogazione sequenziale, ablazione con etanolo di una vena settale, elettroporazione. Tecniche in evoluzione, da riservare a centri con esperienza."},
+
+ {id:"summit", nome:"LV summit, versante epicardico anterobasale", abbr:"Summit", reg:"EPI", x:1.35, y:1.06,
+  bbb:["rbbb","lbbb"], asse:["inf"], v6pol:["pos"], qrs:["wide"], trans:["conc","V1","V2"], mdi:["hi"],
+  leadI:["neg"], v6:["S"], notch:["si"], qI:["si"], qinf:["no"], qavl:["si"], qavr:[],
+  v1:"variabile, spesso R con pattern break in V2", asseTxt:"Inferiore",
+  firma:"MDI pari o superiore a 0.55, pseudo-delta, onda Q in aVL con rapporto aVL su aVR superiore a 1, onda S in V5-V6, notching precordiale. Un pattern break in V2 rafforza l'ipotesi epicardica.",
+  note:"Regione delimitata dalla biforcazione coronarica sinistra e dalla grande vena cardiaca; e' la sede epicardica piu' frequente fra le aritmie dei tratti di efflusso.",
+  abl:"Coronarografia obbligatoria. Possibili approcci endocardico dal LVOT quando l'origine e' intramurale, dalla grande vena cardiaca o dal ramo interventricolare anteriore, per via pericardica nella porzione accessibile. Per la zona inaccessibile restano radiofrequenza bipolare, etanolo ed elettroporazione."},
+
+ {id:"ma_al", nome:"Anulus mitralico antero-laterale", abbr:"MA-AL", reg:"LV", x:0.75, y:0.80,
+  bbb:["rbbb"], asse:["inf"], v6pol:["pos"], qrs:["mid"], trans:["conc","V1"], mdi:["lo"],
+  leadI:["neg"], v6:["S"], notch:["no"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"R monofasica o Rs", asseTxt:"Inferiore",
+  firma:"Tipo BBD, asse inferiore, concordanza positiva precordiale, onda S in V6, R in aVF di ampiezza elevata, indicativamente pari o superiore a 1.6 mV.",
+  note:"La R monofasica in V1 senza q iniziale la distingue dalla continuita' aorto-mitralica.",
+  abl:"Accesso retrogrado o transettale; l'anulus si mappa lungo il vestibolo, attenzione alla vicinanza dell'arteria circonflessa nelle porzioni laterali."},
+
+ {id:"ma_ps", nome:"Anulus mitralico postero-settale", abbr:"MA-PS", reg:"LV", x:0.75, y:0.15,
+  bbb:["rbbb"], asse:["sup"], v6pol:["pos"], qrs:["mid"], trans:["conc","V1"], mdi:["lo"],
+  leadI:["pos"], v6:[], notch:["si"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"R monofasica o Rs", asseTxt:"Superiore",
+  firma:"Tipo BBD con asse superiore, transizione molto precoce o concordanza positiva, R ampia in I e aVL, notching frequente nelle derivazioni inferiori.",
+  note:"Diagnosi differenziale con il fascicolare posteriore, che ha QRS piu' stretto e pattern rsR' in V1, e con il papillare postero-mediale.",
+  abl:"Vestibolo mitralico posteriore per via retrograda o transettale; considerare anche il versante epicardico raggiungibile dal seno coronarico."},
+
+ {id:"epi_lat", nome:"Parete libera laterale epicardica del ventricolo sinistro", abbr:"EPI-lat", reg:"EPI", x:0.7, y:0.45,
+  bbb:["rbbb"], asse:[], v6pol:[], qrs:["wide"], trans:["conc","V1"], mdi:["hi"],
+  leadI:["neg"], v6:["S"], notch:["si"], qI:["si"], qinf:[], qavl:[], qavr:[],
+  v1:"R ampia", asseTxt:"Variabile secondo il livello",
+  firma:"Pattern QS in derivazione I con QRS largo e MDI elevato. Yamada indica la QS in I come marcatore di origine epicardica sulla parete libera sinistra e la QS in aVF come marcatore di origine epicardica sulla parete inferiore.",
+  note:"In questo contesto e' opportuno interrogarsi sulla natura davvero idiopatica dell'aritmia e completare la valutazione con risonanza magnetica.",
+  abl:"Accesso pericardico percutaneo, oppure dal seno coronarico e dalle sue tributarie quando la sede e' basale. Coronarografia prima dell'erogazione."},
+
+ {id:"pm_pm", nome:"Muscolo papillare postero-mediale", abbr:"MP-PM", reg:"LV", x:3.3, y:0.20,
+  bbb:["rbbb"], asse:["sup"], v6pol:[], qrs:["mid","wide"], trans:["V3","V4"], mdi:["lo"],
+  leadI:["pos"], v6:[], notch:["si"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"qR, R monofasica, Rr' o R con branca discendente slargata", asseTxt:"Superiore",
+  firma:"Assenza del pattern rsR' tipico del fascicolare, QRS intorno a 150 ms, transizione fra V3 e V5, assenza di concordanza positiva precordiale. Le morfologie Rr, RR o R con discesa slargata in V1 sono state descritte come firma dei papillari sinistri.",
+  note:"Un QRS pari o inferiore a 130 ms esclude praticamente il papillare e indirizza sul fascicolare. Punti di uscita multipli e morfologia instabile sono la regola.",
+  abl:"Ecocardiografia intracardiaca per identificare il muscolo e verificare il contatto; lesioni spesso multiple alla base del papillare. Criablazione dopo insuccesso della radiofrequenza."},
+
+ {id:"pm_al", nome:"Muscolo papillare antero-laterale", abbr:"MP-AL", reg:"LV", x:2.8, y:0.52,
+  bbb:["rbbb"], asse:["inf","disc"], v6pol:[], qrs:["mid","wide"], trans:["V2","V3","V4"], mdi:["lo"],
+  leadI:["pos","iso"], v6:["S"], notch:["si"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"qR o R monofasica", asseTxt:"Inferiore o destro, con discordanza delle inferiori",
+  firma:"Tipo BBD con asse inferiore o destro e discordanza delle derivazioni inferiori, cioe' QRS prevalentemente negativo in II e positivo in III; qR o qr in aVR, rS in V6, transizione precoce fra V3 e V5 e talvolta prima di V1.",
+  note:"La discordanza delle inferiori e' il marcatore piu' specifico di questa sede.",
+  abl:"Come per il papillare postero-mediale: ecocardiografia intracardiaca, lesioni multiple, criablazione come seconda linea."},
+
+ {id:"lpf", nome:"Fascicolo posteriore sinistro", abbr:"LPF", reg:"LV", x:3.45, y:0.10,
+  bbb:["rbbb"], asse:["sup"], v6pol:["neg"], qrs:["narrow"], trans:["V3","V4"], mdi:["lo"],
+  leadI:["pos"], v6:["S"], notch:["no"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"rsR' caratteristico", asseTxt:"Superiore sinistro",
+  firma:"Pattern rsR' in V1, QRS inferiore a 130-140 ms, intervallo RS breve, RS in V5-V6 con rapporto R/S inferiore a 1, qR o qRs in I e aVL.",
+  note:"Sensibile al verapamil. La presenza di q nelle derivazioni degli arti orienta verso il fascicolo piuttosto che verso il papillare.",
+  abl:"Ricerca del potenziale di Purkinje presistolico lungo il settore settale inferiore; lesioni limitate, resa elevata."},
+
+ {id:"laf", nome:"Fascicolo anteriore sinistro", abbr:"LAF", reg:"LV", x:3.15, y:0.62,
+  bbb:["rbbb"], asse:["inf","disc"], v6pol:["neg"], qrs:["narrow"], trans:["V3","V4"], mdi:["lo"],
+  leadI:["neg"], v6:["S"], notch:["no"], qI:["no"], qinf:["no"], qavl:["no"], qavr:[],
+  v1:"rsR'", asseTxt:"Inferiore destro",
+  firma:"Pattern rsR' in V1, asse inferiore e destro, RS o QS in I, V5 e V6 con rapporto R/S inferiore a 1, QRS stretto.",
+  note:"Piu' raro del fascicolare posteriore. La sede di uscita e' spesso vicina al setto medio-anteriore.",
+  abl:"Come per il fascicolare posteriore, con ricerca del potenziale di Purkinje sul settore anteriore del setto."},
+
+ {id:"crux", nome:"Crux cardiaca e regione epicardica inferiore basale", abbr:"Crux", reg:"EPI", x:1.65, y:0.03,
+  bbb:["lbbb","rbbb"], asse:["sup"], v6pol:[], qrs:["wide"], trans:["V1","V2"], mdi:["hi"],
+  leadI:["pos"], v6:["S"], notch:["si"], qI:["no"], qinf:["si"], qavl:["no"], qavr:[],
+  v1:"variabile, spesso R precoce", asseTxt:"Superiore ripido",
+  firma:"Asse superiore molto ripido con S profonde nelle derivazioni inferiori, transizione precocissima, MDI pari o superiore a 0.55, onda Q nelle derivazioni inferiori. Il QRS e' largo per la sede epicardica lontana dal sistema di conduzione.",
+  note:"Sede epicardica alla confluenza dei solchi, vicina all'ostio del seno coronarico.",
+  abl:"Accesso dal seno coronarico e dalla vena cardiaca media, oppure per via pericardica. Valutare la vicinanza dell'arteria coronaria prima di erogare."},
+
+ {id:"lv_apex", nome:"Apice e setto medio-apicale sinistro", abbr:"AP-VS", reg:"LV", x:4.4, y:0.33,
+  bbb:["rbbb"], asse:["sup"], v6pol:["neg"], qrs:["wide"], trans:["V4","V5"], mdi:["lo"],
+  leadI:["pos"], v6:["S"], notch:["si"], qI:["no"], qinf:[], qavl:["no"], qavr:[],
+  v1:"R o Rs", asseTxt:"Superiore",
+  firma:"Tipo BBD con asse superiore, QRS largo, polarita' negativa in V6, transizione tardiva, S profonde in V5-V6.",
+  note:"Morfologia inusuale fra le forme idiopatiche: richiede imaging avanzato per escludere un substrato.",
+  abl:"Prima di programmare l'ablazione conviene completare la caratterizzazione del substrato con risonanza magnetica."}
+];
+
+/* segni specifici, lettura inversa */
+var SEGNI = [
+ ["Pattern qR in V1", "Continuita' aorto-mitralica"],
+ ["Pattern qrS in V1-V2 con doppia incisura", "Giunzione fra cuspide coronarica sinistra e destra"],
+ ["Pattern multifasico a W o a M in V1", "Cuspide coronarica sinistra"],
+ ["Pattern rsR' in V1 con QRS inferiore a 130 ms", "Fascicolo posteriore o anteriore sinistro"],
+ ["Rr', RR' o R con branca discendente slargata in V1", "Muscoli papillari del ventricolo sinistro"],
+ ["Pattern QS in derivazione I", "Origine epicardica sulla parete libera sinistra"],
+ ["Pattern QS in aVF", "Origine epicardica sulla parete inferiore"],
+ ["Pattern QS in aVR con notch nella porzione media del QRS", "Muscoli infundibolari, banda parietale o settale"],
+ ["Onda Q in aVL con rapporto aVL su aVR superiore a 1", "LV summit rispetto alle cuspidi aortiche"],
+ ["Polarita' negativa in III con aVL positiva, in un ectopico tipo BBS a transizione precoce", "Setto sinistro sottovalvolare para-hisiano rispetto alla cuspide destra"],
+ ["Discordanza delle derivazioni inferiori, II negativa e III positiva", "Muscolo papillare antero-laterale"],
+ ["S profonda quasi a QS sia in aVR sia in aVL", "Tratto di efflusso, destro o sinistro"],
+ ["Riduzione improvvisa della R in V2 rispetto a V1 e V3, pattern break", "Origine epicardica o intramurale"],
+ ["Polarita' netta negativa in V6", "Sede apicale rispetto a sede basale"],
+ ["Assenza di S in V5-V6", "Origine al piano valvolare o sopravalvolare, cuspidi"],
+ ["Presenza di S in V5-V6", "Origine infravalvolare, laterale o epicardica"],
+ ["R piu' alta e piu' larga in V1-V2 del previsto", "Spostamento posteriore della sede, tratto di efflusso sinistro"],
+ ["Notching medio o tardivo con QRS largo", "Parete libera, epicardio o struttura intracavitaria"],
+ ["Accoppiamento molto breve con QRS relativamente stretto", "Rete di Purkinje, banda moderatrice, muscoli papillari; valutare il rischio di innesco di fibrillazione ventricolare"]
+];
+
+var WEIGHTS = {bbb:5, asse:4, v6pol:2.5, qrs:2, trans:4, mdi:3, leadI:2.5, v6:2, notch:1.5, qI:2.5, qinf:2, qavl:2, qavr:1.5};
+var PENALTY = {bbb:-10, asse:-5, v6pol:-2, qrs:-1.5, trans:-4, mdi:-2.5, leadI:-2, v6:-1.5, notch:-1, qI:-2, qinf:-1.5, qavl:-1.5, qavr:-1};
+var FEATURE_LABEL = {bbb:"V1", asse:"asse", v6pol:"polarita' V6", qrs:"durata QRS", trans:"transizione",
+  mdi:"MDI", leadI:"I", v6:"S in V5-V6", notch:"notching", qI:"QS in I", qinf:"Q inferiori",
+  qavl:"Q in aVL", qavr:"QS in aVR"};
+var KEYS = ["bbb","asse","v6pol","qrs","trans","mdi","leadI","v6","notch","qI","qinf","qavl","qavr"];
+var NEUTRAL_CREDIT = 0.6;
+
+/* =========================================================
+   1bis. Generatore di tracciati schematici
+   I tracciati non sono ECG di pazienti: sono ricostruzioni
+   disegnate a partire dai criteri codificati per ogni sede.
+   ========================================================= */
+var TOKENS = {
+  R:       [[ 1.00,1.00]],
+  Rtall:   [[ 1.18,1.00]],
+  Rs:      [[ 1.00,0.68],[-0.30,0.32]],
+  RS:      [[ 0.72,0.48],[-0.72,0.52]],
+  rS:      [[ 0.24,0.28],[-1.00,0.72]],
+  rSs:     [[ 0.11,0.22],[-1.00,0.78]],
+  QS:      [[-1.00,1.00]],
+  qR:      [[-0.18,0.16],[ 1.00,0.84]],
+  qRs:     [[-0.16,0.14],[ 1.00,0.60],[-0.28,0.26]],
+  rR:      [[ 0.30,0.28],[-0.22,0.16],[ 0.92,0.56]],
+  Rr:      [[ 1.00,0.54],[-0.12,0.12],[ 0.38,0.34]],
+  qrS:     [[-0.16,0.13],[ 0.30,0.21],[-1.00,0.66]],
+  M:       [[ 0.56,0.28],[-0.16,0.14],[ 0.56,0.28],[-0.12,0.30]],
+  W:       [[-0.46,0.30],[ 0.30,0.28],[-0.52,0.42]],
+  iso:     [[ 0.16,0.34],[-0.18,0.30],[ 0.12,0.36]]
+};
+
+function qrsPath(token, x0, base, w, amp, o){
+  o = o || {};
+  var segs = TOKENS[token] || TOKENS.R;
+  var d = "M" + x0.toFixed(1) + " " + base.toFixed(1);
+  var x = x0;
+  if(o.slur){
+    var sw0 = w * 0.30;
+    d += "L" + (x + sw0).toFixed(1) + " " + (base - 0.13 * amp * Math.sign(segs[0][0] || 1)).toFixed(1);
+    x += sw0;
+  }
+  var dom = 0;
+  segs.forEach(function(s){ if(Math.abs(s[0]) > Math.abs(dom)) dom = s[0]; });
+  segs.forEach(function(s){
+    var sw = w * s[1], peak = base - s[0] * amp;
+    if(o.notch && Math.abs(s[0]) > 0.55){
+      d += "L" + (x + sw*0.30).toFixed(1) + " " + peak.toFixed(1)
+         + "L" + (x + sw*0.44).toFixed(1) + " " + (peak + (base - peak) * 0.30).toFixed(1)
+         + "L" + (x + sw*0.60).toFixed(1) + " " + (peak + (base - peak) * 0.06).toFixed(1)
+         + "L" + (x + sw).toFixed(1) + " " + base.toFixed(1);
+    } else {
+      d += "L" + (x + sw*0.45).toFixed(1) + " " + peak.toFixed(1)
+         + "L" + (x + sw).toFixed(1) + " " + base.toFixed(1);
+    }
+    x += sw;
+  });
+  var tw = w * 1.5, th = -Math.sign(dom || 1) * amp * 0.22;
+  d += "L" + (x + tw*0.25).toFixed(1) + " " + base.toFixed(1)
+     + "Q" + (x + tw*0.62).toFixed(1) + " " + (base + th*1.6).toFixed(1)
+     + " " + (x + tw).toFixed(1) + " " + base.toFixed(1);
+  return {d:d, x:x + tw};
+}
+
+function ecgSvg(uid, leads, opt){
+  opt = opt || {};
+  var cw = opt.cw || 84, ch = opt.ch || 50, cols = opt.cols || 4, rows = Math.ceil(leads.length/cols);
+  var W = cw*cols, H = ch*rows;
+  var s = '<svg class="ecg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+(opt.alt||'tracciato schematico')+'">'
+    + '<defs><pattern id="gs-'+uid+'" width="5" height="5" patternUnits="userSpaceOnUse">'
+    + '<rect width="5" height="5" fill="#fffdfc"/><path d="M5 0V5M0 5H5" stroke="#f2dcd8" stroke-width=".5"/></pattern>'
+    + '<pattern id="gb-'+uid+'" width="25" height="25" patternUnits="userSpaceOnUse">'
+    + '<rect width="25" height="25" fill="url(#gs-'+uid+')"/><path d="M25 0V25M0 25H25" stroke="#e0aca3" stroke-width=".9"/></pattern></defs>'
+    + '<rect width="'+W+'" height="'+H+'" fill="url(#gb-'+uid+')"/>';
+  leads.forEach(function(L,i){
+    var cx = (i % cols) * cw, cy = Math.floor(i/cols) * ch;
+    var base = cy + ch*0.60, amp = ch*0.36 * (L.amp || 1);
+    var w = 13 * (L.w || 1);
+    s += '<line x1="'+cx+'" y1="'+(base)+'" x2="'+(cx+cw)+'" y2="'+base+'" stroke="#d9c2be" stroke-width=".6"/>';
+    var p1 = qrsPath(L.t, cx + cw*0.13, base, w, amp, {notch:L.notch, slur:L.slur});
+    var p2 = qrsPath(L.t, p1.x + cw*0.10, base, w, amp, {notch:L.notch, slur:L.slur});
+    s += '<path d="'+p1.d+'" fill="none" stroke="#1b232c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    s += '<path d="'+p2.d+'" fill="none" stroke="#1b232c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    s += '<text x="'+(cx+3)+'" y="'+(cy+11)+'" font-family="IBM Plex Mono, monospace" font-size="8.5" font-weight="600" fill="#0d5b62">'+L.n+'</text>';
+    if(L.tag) s += '<text x="'+(cx+cw-3)+'" y="'+(cy+11)+'" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="7.5" fill="#a03123">'+L.tag+'</text>';
+  });
+  s += '</svg>';
+  return s;
+}
+
+/* messa a punto per sede: ampiezze e pattern di firma */
+var ECGTUNE = {
+  psc:{inf:1.18}, rvot_fw:{inf:0.82}, ta_sept:{inf:0.62}, ta_fw:{inf:0.55},
+  lv_ph:{inf:0.72}, ma_al:{inf:1.14}, rcc:{inf:1.05}, lcc:{inf:1.05}, lrcc:{inf:1.02},
+  ifm:{inf:0.9}, rv_pap:{inf:0.85}, intramural:{inf:0.95}
+};
+var V1OVR = {
+  rvot_sept:"rSs", rvot_fw:"rS", psc:"rS", ifm:"rS", ta_sept:"rS", ta_fw:"rS",
+  rv_pap:"rS", rv_apex:"QS", lv_ph:"rS", lvot_sub:"rS", rcc:"rS",
+  lcc:"M", lrcc:"qrS", amc:"qR", intramural:"rS", summit:"Rs",
+  ma_al:"R", ma_ps:"R", epi_lat:"R", pm_pm:"Rr", pm_al:"qR",
+  lpf:"rR", laf:"rR", crux:"rS", lv_apex:"Rs"
+};
+var TRANSIDX = {conc:0, V1:1, V2:2, V3:3, V4:4, V5:5};
+
+function pick(arr, fallback){ return (arr && arr.length) ? arr[0] : fallback; }
+
+function leadsForSite(s){
+  var tune = ECGTUNE[s.id] || {};
+  var asse = pick(s.asse, "inf");
+  var lI   = (s.qI && s.qI.indexOf("si") > -1) ? "QS"
+           : ({pos:"R", iso:"iso", neg:"rS"})[pick(s.leadI, "iso")] || "iso";
+  var wmul = ({narrow:0.80, mid:1.00, wide:1.28})[pick(s.qrs, "mid")] || 1;
+  var notch = (s.notch && s.notch.indexOf("si") > -1);
+  var slur  = (s.mdi && s.mdi.indexOf("hi") > -1);
+  var infAmp = tune.inf || 1;
+
+  var limb;
+  if(asse === "sup"){
+    limb = [{n:"I",t:lI},{n:"II",t:"QS",amp:infAmp},{n:"III",t:"QS",amp:infAmp},
+            {n:"aVR",t:"R"},{n:"aVL",t:"R"},{n:"aVF",t:"QS",amp:infAmp}];
+  } else if(asse === "disc"){
+    limb = [{n:"I",t:lI},{n:"II",t:"rS",amp:infAmp,tag:"disc."},{n:"III",t:"Rtall",amp:infAmp,tag:"disc."},
+            {n:"aVR",t:"Rs"},{n:"aVL",t:"R"},{n:"aVF",t:"RS",amp:infAmp}];
+  } else {
+    var infTok = infAmp >= 1.1 ? "Rtall" : (infAmp <= 0.7 ? "R" : "Rtall");
+    limb = [{n:"I",t:lI},{n:"II",t:infTok,amp:infAmp,notch:notch},{n:"III",t:infTok,amp:infAmp,notch:notch},
+            {n:"aVR",t:"QS"},{n:"aVL",t:"QS",amp:(s.qavl && s.qavl.indexOf("si")>-1)?1.25:0.9},
+            {n:"aVF",t:infTok,amp:infAmp,notch:notch}];
+  }
+  if(s.qavr && s.qavr.indexOf("si") > -1){ limb[3].t = "QS"; limb[3].tag = "QS"; }
+  if(s.qinf && s.qinf.indexOf("si") > -1){ limb[1].t = "QS"; limb[5].t = "QS"; limb[5].tag = "Q"; }
+  if(s.qI && s.qI.indexOf("si") > -1) limb[0].tag = "QS";
+
+  var t = TRANSIDX[pick(s.trans, "V3")];
+  if(t === undefined) t = 3;
+  var rbbb = (pick(s.bbb, "lbbb") === "rbbb");
+  var prec = [];
+  for(var i = 1; i <= 6; i++){
+    var tok;
+    if(i === 1){ tok = V1OVR[s.id] || (rbbb ? "R" : "rS"); }
+    else if(i < t){ tok = (i < t-1) ? "rSs" : "rS"; }
+    else if(i === t){ tok = "RS"; }
+    else { tok = "R"; }
+    prec.push({n:"V"+i, t:tok, slur:(i<=3 && slur)});
+  }
+  if(t === 0) for(var k = 1; k < 6; k++) prec[k].t = "R";
+  var v6 = pick(s.v6, null);
+  if(v6 === "S") prec[5].t = (pick(s.v6pol,"pos") === "neg") ? "rS" : "Rs";
+  else if(v6 === "noS") prec[5].t = "R";
+  if(pick(s.v6pol, null) === "neg"){ prec[5].t = "rS"; prec[4].t = "RS"; prec[5].tag = "apic."; }
+  if(s.id === "intramural" || s.id === "summit"){ prec[1].t = "rS"; prec[1].tag = "break"; }
+  if(t > 0 && t <= 6) prec[t-1].tag = "transiz.";
+
+  return limb.concat(prec).map(function(L){ L.w = wmul; return L; });
+}
+
+function sitePanel(s, big, scope){
+  return ecgSvg("s-" + s.id + "-" + (scope || "a") + (big ? "-b" : ""), leadsForSite(s),
+    {cw: big ? 108 : 78, ch: big ? 62 : 46, cols:6, alt:"tracciato schematico, " + s.nome});
+}
+
+/* =========================================================
+   1ter. Figure didattiche
+   ========================================================= */
+function figMisure(){
+  var W = 620, H = 260, base = 176, x0 = 92, w = 150, amp = 96;
+  var s = '<svg class="ecg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Schema delle misure per l\'origine epicardica">'
+    + '<defs><pattern id="gs-mis" width="6" height="6" patternUnits="userSpaceOnUse">'
+    + '<rect width="6" height="6" fill="#fffdfc"/><path d="M6 0V6M0 6H6" stroke="#f2dcd8" stroke-width=".5"/></pattern>'
+    + '<pattern id="gb-mis" width="30" height="30" patternUnits="userSpaceOnUse">'
+    + '<rect width="30" height="30" fill="url(#gs-mis)"/><path d="M30 0V30M0 30H30" stroke="#e0aca3" stroke-width=".9"/></pattern></defs>'
+    + '<rect width="'+W+'" height="'+H+'" fill="url(#gb-mis)"/>'
+    + '<line x1="20" y1="'+base+'" x2="'+(W-20)+'" y2="'+base+'" stroke="#d9c2be" stroke-width=".8"/>';
+  var xOn = x0, xFast = x0 + 34, xPeak = x0 + 78, xNadir = x0 + 132, xEnd = x0 + 168;
+  s += '<path d="M20 '+base+' L'+xOn+' '+base
+     + ' L'+xFast+' '+(base-14)
+     + ' L'+xPeak+' '+(base-amp)
+     + ' L'+(xPeak+22)+' '+(base-amp*0.42)
+     + ' L'+xNadir+' '+(base+40)
+     + ' L'+xEnd+' '+base
+     + ' L'+(W-20)+' '+base+'" fill="none" stroke="#1b232c" stroke-width="2.2" stroke-linejoin="round"/>';
+  function vline(x,lab,col){
+    return '<line x1="'+x+'" y1="34" x2="'+x+'" y2="'+(base+52)+'" stroke="'+col+'" stroke-width="1" stroke-dasharray="3 3"/>';
+  }
+  s += vline(xOn,"",'#0d5b62') + vline(xFast,"",'#a03123') + vline(xPeak,"",'#7b2a63')
+     + vline(xNadir,"",'#256b45') + vline(xEnd,"",'#0d5b62');
+  function bar(y,xa,xb,col,lab){
+    return '<line x1="'+xa+'" y1="'+y+'" x2="'+xb+'" y2="'+y+'" stroke="'+col+'" stroke-width="1.6"/>'
+      + '<line x1="'+xa+'" y1="'+(y-4)+'" x2="'+xa+'" y2="'+(y+4)+'" stroke="'+col+'" stroke-width="1.6"/>'
+      + '<line x1="'+xb+'" y1="'+(y-4)+'" x2="'+xb+'" y2="'+(y+4)+'" stroke="'+col+'" stroke-width="1.6"/>'
+      + '<text x="'+(xb+8)+'" y="'+(y+4)+'" font-family="IBM Plex Mono, monospace" font-size="11" fill="'+col+'">'+lab+'</text>';
+  }
+  s += bar(44, xOn, xFast, '#a03123', 'pseudo-delta, soglia 34 ms');
+  s += bar(66, xOn, xPeak, '#7b2a63', 'IDT in V2, soglia 85 ms');
+  s += bar(base+42, xOn, xNadir, '#256b45', 'RS piu&#39; breve, soglia 121 ms');
+  s += bar(base+66, xOn, xEnd, '#0d5b62', 'durata totale del QRS');
+  s += '<text x="'+(xPeak+4)+'" y="'+(base-amp-8)+'" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#7b2a63">massima deflessione</text>';
+  s += '<text x="20" y="26" font-family="IBM Plex Sans Condensed, sans-serif" font-size="12.5" font-weight="700" fill="#111820">MDI = intervallo viola diviso intervallo blu, soglia 0.55</text>';
+  s += '<text x="'+(xFast-4)+'" y="'+(base+16)+'" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#a03123">salita lenta iniziale</text>';
+  s += '</svg>';
+  return s;
+}
+
+function figTransizione(){
+  var W = 620, H = 246, cw = 96;
+  var s = '<svg class="ecg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Schema della transizione precordiale">'
+    + '<defs><pattern id="gs-tr" width="5" height="5" patternUnits="userSpaceOnUse">'
+    + '<rect width="5" height="5" fill="#fffdfc"/><path d="M5 0V5M0 5H5" stroke="#f2dcd8" stroke-width=".5"/></pattern>'
+    + '<pattern id="gb-tr" width="25" height="25" patternUnits="userSpaceOnUse">'
+    + '<rect width="25" height="25" fill="url(#gs-tr)"/><path d="M25 0V25M0 25H25" stroke="#e0aca3" stroke-width=".9"/></pattern></defs>'
+    + '<rect width="'+W+'" height="'+H+'" fill="url(#gb-tr)"/>';
+  s += '<rect x="'+(16+2*cw-6)+'" y="30" width="'+cw+'" height="'+(H-92)+'" fill="#0d5b62" opacity=".07"/>';
+  s += '<rect x="'+(16+3*cw-6)+'" y="30" width="'+cw+'" height="'+(H-92)+'" fill="#a03123" opacity=".07"/>';
+  s += '<text x="16" y="17" font-family="IBM Plex Sans Condensed, sans-serif" font-size="12.5" font-weight="700" fill="#111820">TZ index = 4 meno 3 = +1, transizione ritardata: orienta verso il RVOT</text>';
+  var rowsData = [
+    {lab:"SINUSALE", y:86,  toks:["rS","rS","RS","R","R","R"], col:"#3d4a58"},
+    {lab:"ECTOPICO", y:172, toks:["rSs","rS","rS","RS","R","R"], col:"#1b232c"}
+  ];
+  rowsData.forEach(function(R, ri){
+    s += '<text x="16" y="'+(R.y-46)+'" font-family="IBM Plex Mono, monospace" font-size="9" letter-spacing="1.4" fill="#0d5b62">'+R.lab+'</text>';
+    s += '<line x1="16" y1="'+R.y+'" x2="'+(W-8)+'" y2="'+R.y+'" stroke="#d9c2be" stroke-width=".7"/>';
+    R.toks.forEach(function(t,i){
+      var cx = 16 + i*cw;
+      var p = qrsPath(t, cx + 22, R.y, 15, 28, {});
+      s += '<path d="'+p.d+'" fill="none" stroke="'+R.col+'" stroke-width="1.7" stroke-linejoin="round"/>';
+      if(ri === 0) s += '<text x="'+(cx+4)+'" y="'+(R.y-30)+'" font-family="IBM Plex Mono, monospace" font-size="8.5" font-weight="600" fill="#6b7785">V'+(i+1)+'</text>';
+    });
+  });
+  s += '<text x="'+(16+2*cw)+'" y="'+(H-16)+'" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#0d5b62">transiz. sinusale in V3</text>';
+  s += '<text x="'+(16+3*cw)+'" y="'+(H-4)+'" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#a03123">transiz. ectopico in V4</text>';
+  s += '</svg>';
+  return s;
+}
+
+/* le tre sedi che si somigliano di piu\' */
+function figTreSedi(){
+  var sub = ["rvot_sept","rcc","lv_ph"];
+  var etich = {
+    rvot_sept:["RVOT medio-settale","transizione V3-V4, indice di durata della R sotto il 50 %"],
+    rcc:["Cuspide coronarica destra","transizione V2-V3, R piu\' larga e ampia in V1-V2, R in I oltre 0.45 mV"],
+    lv_ph:["Setto sinistro para-hisiano","transizione V2-V3, III negativa con aVL positiva"]
+  };
+  var h = '<div class="tresedi">';
+  sub.forEach(function(id){
+    var s = null;
+    SITES.forEach(function(x){ if(x.id === id) s = x; });
+    if(!s) return;
+    var L = leadsForSite(s).filter(function(x){ return ["I","III","aVL","V1","V2","V3"].indexOf(x.n) > -1; });
+    h += '<div class="tresedicard"><p class="figlab"><b style="color:#111820;font-size:11.5px">'+etich[id][0]+'</b><br>'+etich[id][1]+'</p>'
+      + ecgSvg("t3-"+id, L, {cw:76, ch:50, cols:3}) + '</div>';
+  });
+  return h + '</div>';
+}
+
+function figCoppia(titolo, aLab, aLeads, bLab, bLeads, uid){
+  return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px">'
+    + '<div><p class="figlab">'+aLab+'</p>'+ecgSvg(uid+"-a", aLeads, {cw:80, ch:52, cols:4})+'</div>'
+    + '<div><p class="figlab">'+bLab+'</p>'+ecgSvg(uid+"-b", bLeads, {cw:80, ch:52, cols:4})+'</div></div>';
+}
+
+function figSettoParete(){
+  var a = [{n:"II",t:"Rtall"},{n:"III",t:"Rtall"},{n:"aVF",t:"Rtall"},{n:"V4",t:"RS"}];
+  var b = [{n:"II",t:"Rtall",notch:true,amp:0.82,w:1.28},{n:"III",t:"Rtall",notch:true,amp:0.82,w:1.28},
+           {n:"aVF",t:"Rtall",notch:true,amp:0.82,w:1.28},{n:"V4",t:"rS",w:1.28,tag:"R&lt;S"}];
+  return figCoppia("", "RVOT settale: R alte, strette, senza incisure; transizione in V4", a,
+    "RVOT parete libera: R piu&#39; basse e slargate con notching; transizione oltre V4", b, "sp");
+}
+
+function figEndoEpi(){
+  var a = [{n:"V2",t:"rS"},{n:"V3",t:"RS"}];
+  var b = [{n:"V2",t:"rS",slur:true,w:1.3},{n:"V3",t:"RS",slur:true,w:1.3,tag:"MDI alto"}];
+  return figCoppia("", "Endocardico: inizio del QRS rapido, MDI basso", a,
+    "Epicardico o intramurale: salita iniziale lenta, QRS piu&#39; largo, MDI elevato", b, "ee");
+}
+
+function figGradienti(){
+  var g1 = [{n:"V1",t:"QS",tag:"destra"},{n:"V1",t:"rS"},{n:"V1",t:"RS"},{n:"V1",t:"R",tag:"sinistra"}];
+  var g2 = [{n:"V6",t:"R",tag:"base"},{n:"V6",t:"Rs"},{n:"V6",t:"RS"},{n:"V6",t:"rS",tag:"apice"}];
+  var g3 = [{n:"transiz. V5",t:"rSs",tag:"anteriore"},{n:"V4",t:"rS"},{n:"V3",t:"RS"},{n:"V1",t:"R",tag:"posteriore"}];
+  return '<div class="gradfig"><p class="figlab">Destra verso sinistra, lettura in V1</p>'+ecgSvg("gr1",g1,{cw:76,ch:50,cols:4})
+    + '<p class="figlab">Base verso apice, lettura in V6</p>'+ecgSvg("gr2",g2,{cw:76,ch:50,cols:4})
+    + '<p class="figlab">Anteriore verso posteriore, transizione precordiale</p>'+ecgSvg("gr3",g3,{cw:76,ch:50,cols:4})
+    + '</div>';
+}
+
+function figFirme(){
+  var items = [
+    ["qR in V1","qR","Continuita&#39; aorto-mitralica"],
+    ["qrS in V1-V2","qrS","Giunzione fra cuspide sinistra e destra"],
+    ["W o M in V1","M","Cuspide coronarica sinistra"],
+    ["rsR&#39; in V1","rR","Fascicolare, con QRS stretto"],
+    ["Rr&#39; in V1","Rr","Muscoli papillari sinistri"],
+    ["QS in derivazione I","QS","Epicardio, parete libera sinistra"]
+  ];
+  var h = '<div class="firmegrid">';
+  items.forEach(function(it,i){
+    h += '<div class="firmacard"><p class="figlab">'+it[0]+'</p>'
+      + ecgSvg("fi"+i, [{n:"", t:it[1], w:1.05}], {cw:120, ch:66, cols:1})
+      + '<p class="firmasede">'+it[2]+'</p></div>';
+  });
+  return h + '</div>';
+}
+
+/* =========================================================
+   9bis. Central Illustration interattiva
+   Coordinate dei riquadri misurate sull'immagine 1034 x 873.
+   ========================================================= */
+var ILLU_SRC = "enriquez-2024-central-illustration.webp";
+var ILLU_W = 1034, ILLU_H = 873;
+
+var HOT = [
+ {lab:"LVS", zx:16, zy:84, zw:52, zh:339,            x:16,  y:56,  w:52, h:372, site:"summit",     nota:"Left ventricular summit."},
+ {lab:"LCC", zx:95, zy:83, zw:44, zh:336,            x:95,  y:56,  w:44, h:368, site:"lcc",        nota:"Cuspide coronarica sinistra."},
+ {lab:"RVOT septum", zx:182, zy:80, zw:40, zh:339,    x:145, y:56,  w:105,h:368, site:"rvot_sept",  nota:"Setto del tratto di efflusso destro."},
+ {lab:"APM", zx:260, zy:82, zw:41, zh:334,            x:258, y:56,  w:44, h:365, site:"pm_al",      nota:"Muscolo papillare antero-laterale."},
+ {lab:"RVOT free wall", zx:828, zy:81, zw:44, zh:348, x:772, y:56,  w:118,h:378, site:"rvot_fw",    nota:"Parete libera del tratto di efflusso destro."},
+ {lab:"RCC", zx:899, zy:83, zw:53, zh:346,            x:899, y:56,  w:53, h:378, site:"rcc",        nota:"Cuspide coronarica destra."},
+ {lab:"RLJ", zx:978, zy:83, zw:44, zh:346,            x:978, y:56,  w:44, h:378, site:"lrcc",       nota:"Giunzione fra cuspide destra e sinistra."},
+ {lab:"AMC", zx:16, zy:441, zw:44, zh:356,            x:16,  y:441, w:44, h:388, site:"amc",        nota:"Continuita' aorto-mitralica."},
+ {lab:"Ant MA", zx:83, zy:440, zw:46, zh:359,         x:75,  y:440, w:56, h:389, site:"ma_al",      nota:"Anulus mitralico anteriore, corrisponde alla voce antero-laterale dell'atlante."},
+ {lab:"Inf MA", zx:148, zy:442, zw:40, zh:350,         x:145, y:442, w:50, h:387, site:"ma_ps",      nota:"Anulus mitralico inferiore; nell'atlante e' descritto come postero-settale."},
+ {lab:"PPM", zx:215, zy:441, zw:38, zh:351,            x:213, y:441, w:41, h:388, site:"pm_pm",      nota:"Muscolo papillare postero-mediale."},
+ {lab:"Fasc", zx:277, zy:443, zw:39, zh:349,           x:275, y:443, w:45, h:386, site:"lpf",        nota:"Origine fascicolare; l'atlante distingue fascicolo posteriore e anteriore."},
+ {lab:"Crux", zx:784, zy:513, zw:40, zh:274,           x:782, y:505, w:44, h:324, site:"crux",       nota:"Crux cardiaca."},
+ {lab:"MB", zx:848, zy:451, zw:41, zh:342,             x:846, y:451, w:44, h:378, site:"rv_pap",     nota:"Banda moderatrice; l'atlante la tratta insieme ai muscoli papillari destri."},
+ {lab:"Parahisian", zx:917, zy:451, zw:36, zh:345,     x:900, y:451, w:75, h:378, site:"ta_sept",    nota:"Regione para-hisiana destra; il versante sinistro e' una voce distinta dell'atlante."},
+ {lab:"TV", zx:980, zy:476, zw:39, zh:277,             x:978, y:470, w:44, h:359, site:"ta_fw",      nota:"Anulus tricuspidale; l'atlante separa settore settale e parete libera."}
+];
+
+var ILLU_MISSING = ["psc","ifm","lv_ph","lvot_sub","intramural","epi_lat","laf","rv_apex","lv_apex"];
+
+function scrollTo_(id, block){
+  var el = document.getElementById(id);
+  if(el && typeof el.scrollIntoView === "function") el.scrollIntoView({behavior:"smooth", block:block});
+}
+
+function siteById(id){ var r = null; SITES.forEach(function(s){ if(s.id === id) r = s; }); return r; }
+
+function renderIllustrazione(){
+  var wrap = document.getElementById("illuWrap");
+  if(!wrap) return;
+  var hot = "";
+  HOT.forEach(function(H,i){
+    hot += '<g class="hotg" data-i="'+i+'" role="button" tabindex="0" aria-label="'+H.lab+'">'
+        +  '<title>'+H.lab+'</title>'
+        +  '<rect x="'+H.x+'" y="'+H.y+'" width="'+H.w+'" height="'+H.h+'" rx="3"/></g>';
+  });
+  wrap.innerHTML = '<div class="figwrap" id="figwrap">'
+    + '<img id="illuImg" src="'+ILLU_SRC+'" alt="Central Illustration, sedi di origine delle extrasistoli ventricolari" width="'+ILLU_W+'" height="'+ILLU_H+'">'
+    + '<svg class="hot" viewBox="0 0 '+ILLU_W+' '+ILLU_H+'" aria-label="Riquadri cliccabili">'+hot+'</svg></div>';
+
+  var img = document.getElementById("illuImg");
+  img.addEventListener("error", function(){
+    wrap.innerHTML = '<div class="imgfallback">Il file <code>'+ILLU_SRC+'</code> non e\' stato trovato.'
+      + '<br>Va tenuto nella stessa cartella di questa pagina. Tutto il resto dello strumento funziona senza di esso.</div>';
+  });
+
+  function attiva(el){
+    var i = parseInt(el.getAttribute("data-i"), 10);
+    document.querySelectorAll(".hotg").forEach(function(g){ g.classList.remove("on"); });
+    el.classList.add("on");
+    showHot(i);
+  }
+  wrap.querySelectorAll(".hotg").forEach(function(g){
+    g.addEventListener("click", function(){ attiva(g); });
+    g.addEventListener("keydown", function(ev){
+      if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); attiva(g); }
+    });
+  });
+
+  var tb = document.querySelector("#illuMap tbody");
+  if(tb){
+    var h = "";
+    HOT.forEach(function(H){
+      var s = siteById(H.site);
+      h += '<tr><td class="mono"><b>'+H.lab+'</b></td><td>'+(s ? s.nome : "-")+'</td>'
+        + '<td style="color:var(--ink-3);font-size:12.5px">'+H.nota+'</td></tr>';
+    });
+    tb.innerHTML = h;
+  }
+  var ul = document.getElementById("illuMissing");
+  if(ul){
+    var h2 = "";
+    ILLU_MISSING.forEach(function(id){
+      var s = siteById(id);
+      if(s) h2 += '<li><b style="color:'+regColor(s.reg)+'">'+s.nome+'</b></li>';
+    });
+    ul.innerHTML = h2;
+  }
+}
+
+function showHot(i){
+  var H = HOT[i], s = siteById(H.site);
+  var box = document.getElementById("illuDetail");
+  var tit = document.getElementById("illuDetailTitle");
+  if(!H || !s || !box) return;
+  tit.textContent = H.lab + " &middot; " + s.nome;
+  tit.innerHTML = '<span style="color:var(--ink-3)">'+H.lab+'</span> &nbsp;'+s.nome;
+
+  var k = 1.9, pad = 3;
+  var zx = (H.zx || H.x) - pad, zy = (H.zy || H.y) - pad;
+  var zw = (H.zw || H.w) + pad*2, zh = (H.zh || H.h) + pad*2;
+  var zoom = '<div class="zoomstrip" style="width:'+Math.round(zw*k)+'px;height:'+Math.round(zh*k)+'px;'
+    + 'background-image:url('+ILLU_SRC+');'
+    + 'background-size:'+Math.round(ILLU_W*k)+'px '+Math.round(ILLU_H*k)+'px;'
+    + 'background-position:-'+Math.round(zx*k)+'px -'+Math.round(zy*k)+'px"></div>';
+
+  box.innerHTML = '<div class="cmp">'
+    + '<div><p class="figlab">tracciato pubblicato, ingrandito</p>'+zoom+'</div>'
+    + '<div>'
+    +   '<span class="hotpill">'+regName(s.reg)+'</span>'
+    +   '<p style="font-size:13.5px;margin:0 0 8px">'+s.firma+'</p>'
+    +   '<p style="font-size:13px;color:var(--ink-3);margin:0 0 8px">'+s.note+'</p>'
+    +   '<p class="abl"><b>approccio</b>'+s.abl+'</p>'
+    +   '<p class="figlab" style="margin-top:12px">schema dell\'atlante, ricostruzione</p>'
+    +   sitePanel(s, false, 'illu')
+    +   '<p class="figcap">'+H.nota+'</p>'
+    +   '<div class="btnrow"><button class="btn ghost" id="illuGoMap">Evidenzia nella mappa morfologica</button></div>'
+    + '</div></div>';
+
+  var b = document.getElementById("illuGoMap");
+  if(b) b.addEventListener("click", function(){
+    go("p-morfo");
+    highlightSite(s.id);
+  });
+  scrollTo_("illuDetailCard", "nearest");
+}
+
+/* =========================================================
+   9ter. Extrasistolia nell'atleta
+   Impianto secondo Zorzi, Corrado e collaboratori
+   ========================================================= */
+
+/* categoria della sede secondo la classificazione comune / non comune */
+function catAtleta(s){
+  var bbb = pick(s.bbb, "lbbb"), asse = pick(s.asse, "inf"), qrs = pick(s.qrs, "mid");
+  if(s.reg === "EPI") return ["nc", "Sede epicardica o intramurale: nell'atleta va sempre approfondita."];
+  if(bbb === "lbbb"){
+    if(asse === "inf"){
+      if(s.id === "ta_fw") return ["int", "Parete libera destra: asse inferiore da pattern comune, ma la sede e' quella della cardiomiopatia aritmogena."];
+      return ["c", "Pattern infundibolare: la morfologia piu' frequente nell'atleta senza cardiopatia."];
+    }
+    return ["nc", "Tipo BBS ad asse intermedio o superiore: origine destra o settale, va escluso un substrato."];
+  }
+  if(asse === "sup" || asse === "disc"){
+    if(qrs === "narrow") return ["c", "Pattern fascicolare: QRS stretto con rsR' in V1, considerato comune."];
+    if(s.id === "pm_pm" || s.id === "pm_al") return ["int", "Morfologia formalmente non comune, ma il pattern qR contemporaneo in aVR e V1 orienta sul muscolo papillare e rende improbabile la cicatrice."];
+    return ["nc", "Tipo BBD ad asse superiore o intermedio con QRS largo: e' la morfologia associata alla cicatrice ventricolare sinistra."];
+  }
+  return ["int", "Tipo BBD ad asse inferiore: efflusso sinistro o anulus mitralico. La durata del QRS ectopico aiuta a discriminare."];
+}
+var CAT_LAB = {c:"comune nell'atleta", int:"categoria intermedia", nc:"non comune nell'atleta"};
+var CAT_CLS = {c:"pillok", int:"pillint", nc:"pillko"};
+
+function readSport(){
+  function rad(n){ var e = document.querySelector('input[name="'+n+'"]:checked'); return e && e.value ? e.value : null; }
+  function chk(id){ return Array.prototype.slice.call(document.querySelectorAll("#"+id+" input:checked")).map(function(i){return i.value;}); }
+  return {
+    morf: rad("s_morf"), sforzo: rad("s_sforzo"), compl: rad("s_compl"),
+    eco: rad("s_eco"), burden: rad("s_burden"), qr: rad("s_qr"),
+    ecg: chk("s_ecg"), anam: chk("s_anam")
+  };
+}
+
+function renderSport(){
+  var a = readMorfo(), sp = readSport(), box = document.getElementById("sportOut");
+  if(!box) return;
+
+  /* categoria morfologica dai caratteri gia' inseriti */
+  var cat = null, catTxt = "", sede = null;
+  var ranked = scoreSites(a).filter(function(r){return r.pct > 0;});
+  if(a.bbb){
+    var fake = {bbb:[a.bbb], asse:[a.asse || "inf"], qrs:[a.qrs || "mid"], reg:"LV", id:"_"};
+    if(ranked.length){ sede = ranked[0].site; }
+    var c = sede ? catAtleta(sede) : catAtleta(fake);
+    cat = c[0]; catTxt = c[1];
+  }
+  if(sp.morf === "due"){ cat = "nc"; catTxt = "Morfologie multiple: categoria non comune indipendentemente dal singolo pattern."; }
+
+  /* mostra la domanda di Calo' solo quando serve */
+  var qc = document.getElementById("qCalo");
+  if(qc) qc.style.display = (a.bbb === "rbbb" && (a.asse === "sup" || a.asse === "disc")) ? "" : "none";
+
+  /* indicazione alla risonanza */
+  var rmMot = [], rmForte = false;
+  if(cat === "nc"){ rmMot.push("morfologia non comune"); rmForte = true; }
+  if(sp.morf === "due"){ rmMot.push("morfologie multiple"); rmForte = true; }
+  if(sp.sforzo === "su"){ rmMot.push("aumento delle aritmie sotto sforzo"); rmForte = true; }
+  else if(sp.sforzo === "uguale"){ rmMot.push("persistenza delle aritmie sotto sforzo"); rmForte = true; }
+  if(sp.compl === "tvns"){ rmMot.push("tachicardia ventricolare non sostenuta"); rmForte = true; }
+  else if(sp.compl === "cop"){ rmMot.push("coppie"); }
+  if(sp.ecg.length){ rmMot.push("anomalie dell'ECG basale"); rmForte = true; }
+  if(sp.anam.indexOf("fam") > -1){ rmMot.push("familiarita'"); rmForte = true; }
+  if(sp.anam.indexOf("sinc") > -1){ rmMot.push("sincope inspiegata"); rmForte = true; }
+  if(sp.eco === "anom"){ rmMot.push("ecocardiogramma anomalo"); rmForte = true; }
+  if(cat === "int" && !rmForte) rmMot.push("categoria morfologica intermedia");
+
+  var h = "";
+  if(cat){
+    h += '<p style="margin:0 0 10px"><span class="'+CAT_CLS[cat]+'">'+CAT_LAB[cat]+'</span></p>'
+       + '<p style="font-size:13.5px;margin:0 0 12px">'+catTxt+'</p>';
+  } else {
+    h += '<p class="empty">Inserisci almeno la morfologia in V1 nella scheda Morfologia.</p>';
+  }
+
+  /* eccezione di Calo' */
+  if(sp.qr === "si" && a.bbb === "rbbb" && (a.asse === "sup" || a.asse === "disc")){
+    h += '<div class="callout" style="margin:0 0 12px">Pattern qR contemporaneo in aVR e in V1: nella casistica di riferimento questa combinazione compariva esclusivamente negli atleti senza cicatrice, in circa la meta dei casi senza enhancement e in nessuno di quelli con enhancement. Depone per una origine dai muscoli papillari e riduce molto la probabilita di un substrato, pur senza azzerarla.</div>';
+  }
+
+  if(cat){
+    if(rmForte){
+      h += '<p class="secdiv" style="margin-top:0">risonanza magnetica cardiaca</p>'
+         + '<p style="font-size:13.5px;margin:0 0 8px"><b style="color:var(--warn)">Indicata</b> anche con ecocardiogramma normale.</p>';
+    } else if(rmMot.length){
+      h += '<p class="secdiv" style="margin-top:0">risonanza magnetica cardiaca</p>'
+         + '<p style="font-size:13.5px;margin:0 0 8px"><b style="color:var(--rv)">Da valutare</b> caso per caso.</p>';
+    } else if(cat === "c"){
+      h += '<p class="secdiv" style="margin-top:0">risonanza magnetica cardiaca</p>'
+         + '<p style="font-size:13.5px;margin:0 0 8px"><b style="color:var(--ok)">Non indicata</b> sulla base dei soli dati inseriti. Morfologia comune, primo livello negativo: rassicurazione e controllo periodico.</p>';
+    }
+    if(rmMot.length){
+      h += '<p class="hint" style="margin:0 0 4px">Elementi che spingono ad approfondire</p>'
+         + '<ul style="margin:0 0 12px;padding-left:20px;font-size:13px;color:var(--ink-2)">';
+      rmMot.forEach(function(m){ h += '<li>'+m+'</li>'; });
+      h += '</ul>';
+    }
+  }
+
+  /* burden: lettura corretta */
+  if(sp.burden){
+    var bt;
+    if(sp.burden === "molte") bt = "Oltre 3300 al giorno. Un numero elevato non aumenta la probabilita' di trovare una cicatrice, nelle casistiche recenti la riduce. Il numero conta invece sull'altro asse, quello della funzione ventricolare: va sorvegliata nel tempo.";
+    else if(sp.burden === "medie") bt = "Fascia intermedia. Il numero da solo non orienta ne' verso il substrato ne' contro: decidono morfologia, complessita' e comportamento sotto sforzo.";
+    else bt = "Poche extrasistoli. Attenzione a non farsi rassicurare dal numero: le aritmie associate a cicatrice sono spesso poco numerose, e la scarsita' non e' un criterio di benignita'.";
+    h += '<p class="secdiv">lettura del numero</p><p style="font-size:13.5px;margin:0 0 8px">'+bt+'</p>';
+  }
+
+  if(sp.anam.indexOf("master") > -1){
+    h += '<div class="callout warnc" style="margin-top:12px">Atleta master: il substrato aritmico piu' + "'" + ' importante diventa la cardiopatia ischemica. Extrasistoli ad accoppiamento breve con fenomeno R su T, che innescano brevi salve polimorfe sotto sforzo, possono essere l\'unico segno di ischemia anche senza sottoslivellamento del tratto ST ne\' dolore.</div>';
+  }
+  if(sp.sforzo === "su" && sp.morf === "due"){
+    h += '<div class="callout warnc" style="margin-top:12px">Morfologie multiple che compaiono e peggiorano progressivamente con il carico: va considerata la tachicardia ventricolare polimorfa catecolaminergica, soprattutto se compaiono sia morfologie tipo BBD sia tipo BBS.</div>';
+  }
+
+  box.innerHTML = h;
+  renderQuadranti(sp, cat);
+  renderScore();
+  buildReferto();
+}
+
+function renderScore(){
+  var n = document.querySelectorAll("#s_score input:checked").length;
+  var box = document.getElementById("scoreOut");
+  if(!box) return;
+  var col, txt;
+  if(n === 0){ col = "var(--ok)"; txt = "Nessuna delle sette variabili presente. Nella coorte di derivazione questo profilo non conteneva casi con cicatrice: il valore predittivo negativo del punteggio zero era pieno."; }
+  else if(n === 1){ col = "var(--rv)"; txt = "Una variabile presente. La soglia a uno identificava tutti gli atleti con cicatrice, senza falsi negativi, al prezzo di molti falsi positivi: e' la soglia da usare se l'obiettivo e' non perdere nessuno."; }
+  else { col = "var(--warn)"; txt = "Due o piu' variabili presenti. E' la soglia ottimale nella coorte di derivazione, con sensibilita' dell'86 per cento e specificita' del 100 per cento, e identificava la cicatrice nel 92 per cento dei casi."; }
+  box.innerHTML = '<p class="riskbadge" style="color:'+col+';margin:0 0 4px">punteggio '+n+' / 7</p>'
+    + '<p style="font-size:13px;margin:0 0 8px">'+txt+'</p>'
+    + '<p class="figcap">Punteggio derivato su atleti con extrasistoli tipo BBD; le prestazioni riportate sono quelle della coorte di derivazione e non di una validazione indipendente.</p>';
+}
+
+/* figura dei due assi */
+function renderQuadranti(sp, cat){
+  var el = document.getElementById("figQuadranti");
+  if(!el) return;
+  var W = 620, H = 330, L = 92, R = 20, T = 22, B = 58;
+  var x0 = L, x1 = W-R, y0 = T, y1 = H-B;
+  var s = '<svg class="ecg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="I due assi del rischio">'
+    + '<rect width="'+W+'" height="'+H+'" fill="#fffdfc"/>';
+  s += '<rect x="'+x0+'" y="'+y0+'" width="'+((x1-x0)/2)+'" height="'+((y1-y0)/2)+'" fill="#a03123" opacity=".10"/>';
+  s += '<rect x="'+(x0+(x1-x0)/2)+'" y="'+y0+'" width="'+((x1-x0)/2)+'" height="'+((y1-y0)/2)+'" fill="#a03123" opacity=".16"/>';
+  s += '<rect x="'+x0+'" y="'+(y0+(y1-y0)/2)+'" width="'+((x1-x0)/2)+'" height="'+((y1-y0)/2)+'" fill="#256b45" opacity=".10"/>';
+  s += '<rect x="'+(x0+(x1-x0)/2)+'" y="'+(y0+(y1-y0)/2)+'" width="'+((x1-x0)/2)+'" height="'+((y1-y0)/2)+'" fill="#a1671b" opacity=".12"/>';
+  s += '<line x1="'+x0+'" y1="'+y0+'" x2="'+x0+'" y2="'+y1+'" stroke="#111820" stroke-width="1.2"/>'
+    +  '<line x1="'+x0+'" y1="'+y1+'" x2="'+x1+'" y2="'+y1+'" stroke="#111820" stroke-width="1.2"/>'
+    +  '<line x1="'+((x0+x1)/2)+'" y1="'+y0+'" x2="'+((x0+x1)/2)+'" y2="'+y1+'" stroke="#111820" stroke-width=".6" stroke-dasharray="3 3"/>'
+    +  '<line x1="'+x0+'" y1="'+((y0+y1)/2)+'" x2="'+x1+'" y2="'+((y0+y1)/2)+'" stroke="#111820" stroke-width=".6" stroke-dasharray="3 3"/>';
+  function txt(x,y,t,anchor,size,col,weight){
+    return '<text x="'+x+'" y="'+y+'" text-anchor="'+(anchor||'start')+'" font-family="IBM Plex Sans Condensed, sans-serif" font-size="'+(size||11)+'" font-weight="'+(weight||600)+'" fill="'+(col||'#111820')+'">'+t+'</text>';
+  }
+  var qw = (x1-x0)/2, qh = (y1-y0)/2;
+  txt(0,0,"");
+  s += txt(x0+qw/2, y0+qh/2-6, "Substrato da escludere", "middle", 11.5, "#a03123");
+  s += txt(x0+qw/2, y0+qh/2+10, "risonanza, pochi battiti non rassicurano", "middle", 9.5, "#6b7785", 400);
+  s += txt(x0+qw+qw/2, y0+qh/2-6, "Entrambi i problemi", "middle", 11.5, "#a03123");
+  s += txt(x0+qw+qw/2, y0+qh/2+10, "risonanza e sorveglianza della funzione", "middle", 9.5, "#6b7785", 400);
+  s += txt(x0+qw/2, y0+qh+qh/2-6, "Rassicurazione", "middle", 11.5, "#256b45");
+  s += txt(x0+qw/2, y0+qh+qh/2+10, "controllo periodico", "middle", 9.5, "#6b7785", 400);
+  s += txt(x0+qw+qw/2, y0+qh+qh/2-6, "Occhio alla funzione", "middle", 11.5, "#a1671b");
+  s += txt(x0+qw+qw/2, y0+qh+qh/2+10, "ecocardiogramma con deformazione, non risonanza", "middle", 9.5, "#6b7785", 400);
+  s += '<text x="'+((x0+x1)/2)+'" y="'+(H-30)+'" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" letter-spacing="1" fill="#6b7785">NUMERO DI EXTRASISTOLI NELLE 24 ORE</text>';
+  s += '<text x="'+(x0-10)+'" y="'+((y0+y1)/2)+'" text-anchor="middle" transform="rotate(-90 '+(x0-10)+' '+((y0+y1)/2)+')" font-family="IBM Plex Mono, monospace" font-size="9.5" letter-spacing="1" fill="#6b7785">CARATTERI NON COMUNI</text>';
+  s += '<text x="'+(x0+6)+'" y="'+(y1+16)+'" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9aa5b1">poche</text>';
+  s += '<text x="'+(x1-6)+'" y="'+(y1+16)+'" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="#9aa5b1">molte</text>';
+
+  /* posizione del caso */
+  var px = null, py = null;
+  if(sp.burden === "poche") px = x0 + qw*0.5;
+  else if(sp.burden === "medie") px = x0 + qw;
+  else if(sp.burden === "molte") px = x0 + qw + qw*0.5;
+  var nUnc = 0;
+  if(cat === "nc") nUnc += 2; else if(cat === "int") nUnc += 1;
+  if(sp.morf === "due") nUnc += 1;
+  if(sp.sforzo === "su") nUnc += 2; else if(sp.sforzo === "uguale") nUnc += 1;
+  if(sp.compl === "tvns") nUnc += 2; else if(sp.compl === "cop") nUnc += 1;
+  nUnc += sp.ecg.length;
+  if(cat) py = y1 - Math.min(1, nUnc/5) * (y1-y0) * 0.92 - (y1-y0)*0.04;
+  if(px !== null && py !== null){
+    s += '<circle cx="'+px+'" cy="'+py+'" r="9" fill="#111820" opacity=".12"/>'
+      +  '<circle cx="'+px+'" cy="'+py+'" r="4.5" fill="#111820"/>'
+      +  '<text x="'+(px+10)+'" y="'+(py+4)+'" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#111820">caso in esame</text>';
+  }
+  s += '</svg>';
+  el.innerHTML = s;
+}
+
+/* =========================================================
+   2. Lettura dei campi e punteggio
+   ========================================================= */
+function readMorfo(){
+  var a = {};
+  KEYS.forEach(function(k){
+    var el = document.querySelector('input[name="'+k+'"]:checked');
+    a[k] = (el && el.value) ? el.value : null;
+  });
+  return a;
+}
+
+function scoreSites(a){
+  var answered = KEYS.filter(function(k){return a[k] !== null;});
+  if(!answered.length) return [];
+  var out = SITES.map(function(s){
+    var raw = 0, denom = 0, hit = [], miss = [];
+    answered.forEach(function(k){
+      var w = WEIGHTS[k];
+      denom += w;
+      var exp = s[k];
+      if(!exp || !exp.length){ raw += NEUTRAL_CREDIT * w; return; }
+      if(exp.indexOf(a[k]) > -1){ raw += w; hit.push(FEATURE_LABEL[k]); }
+      else { raw += PENALTY[k]; miss.push(FEATURE_LABEL[k]); }
+    });
+    var pct = denom > 0 ? Math.max(0, Math.min(1, raw / denom)) : 0;
+    return {site:s, raw:raw, pct:Math.round(pct*100), hit:hit, miss:miss};
+  });
+  out.sort(function(p,q){return q.raw - p.raw;});
+  return out;
+}
+
+function regColor(reg){ return reg === "RV" ? "var(--rv)" : reg === "LV" ? "var(--lv)" : "var(--epi)"; }
+function regName(reg){ return reg === "RV" ? "ventricolo destro" : reg === "LV" ? "ventricolo sinistro" : "epicardio o intramurale"; }
+
+function settoreRvot(leadI){
+  if(leadI === "pos") return "Derivazione I positiva: settore postero-settale.";
+  if(leadI === "iso") return "Derivazione I multifasica o isoelettrica: settore medio-settale.";
+  if(leadI === "neg") return "Derivazione I negativa: settore antero-settale, il piu' spostato a sinistra.";
+  return "";
+}
+function bandaIfm(leadI){
+  if(leadI === "pos") return "Derivazione I positiva: piu' compatibile con la banda parietale.";
+  if(leadI === "neg") return "Derivazione I negativa: piu' compatibile con la banda settale.";
+  return "";
+}
+
+/* =========================================================
+   3. Rendering candidati
+   ========================================================= */
+function renderCandidati(){
+  var a = readMorfo(), ranked = scoreSites(a), box = document.getElementById("candList");
+  if(!ranked.length){
+    box.innerHTML = '<p class="empty">Seleziona almeno un carattere per iniziare.</p>';
+    drawMap(a, null); if(typeof drawAnatomia === "function") drawAnatomia(null); buildReferto(); return;
+  }
+  var top = ranked.filter(function(r){return r.pct > 0;}).slice(0,5);
+  if(!top.length){
+    box.innerHTML = '<p class="empty">La combinazione inserita non corrisponde ad alcun profilo noto. Il motivo piu' + "'" + ' frequente e' + "'" + ' una discordanza fra morfologia in V1, asse e transizione: vale la pena riverificare quei tre campi.</p>';
+    drawMap(a, null); buildReferto(); return;
+  }
+  var html = "";
+  top.forEach(function(r,i){
+    var s = r.site, col = regColor(s.reg);
+    var extra = "";
+    if(s.id === "rvot_sept") extra = settoreRvot(a.leadI);
+    if(s.id === "ifm") extra = bandaIfm(a.leadI);
+    html += '<div class="cand">'
+      + '<div class="cand-head"><span class="rank">'+(i+1)+'</span>'
+      + '<span class="cand-name" style="color:'+col+'">'+s.nome+'</span>'
+      + '<span class="pct" style="color:'+col+'">'+r.pct+'%</span></div>'
+      + '<div class="bar"><i style="width:'+r.pct+'%;background:'+col+'"></i></div>'
+      + '<div class="cand-body">'
+      + '<p>'+s.firma+'</p>'
+      + (extra ? '<p><b>'+extra+'</b></p>' : '')
+      + '<p style="color:var(--ink-3)">'+s.note+'</p>'
+      + '<p class="abl"><b>approccio</b>'+s.abl+'</p>'
+      + '<div class="candecg"><p class="figlab">tracciato schematico atteso, ricostruzione</p>'+sitePanel(s,false,'cand')+'</div>'
+      + '<div class="tagrow"><span class="tag '+s.reg+' '+s.reg+'b">'+regName(s.reg)+'</span>'
+      + '<span class="catbadge '+CAT_CLS[catAtleta(s)[0]]+'">'+CAT_LAB[catAtleta(s)[0]]+'</span>'
+      + '<span class="tag" style="color:var(--ink-3)">V1: '+s.v1+'</span></div>'
+      + '<div class="reason">'
+      + (r.hit.length ? 'concordanti: <b>'+r.hit.join(", ")+'</b>' : 'nessun criterio concordante')
+      + (r.miss.length ? ' &nbsp;/&nbsp; discordanti: <i>'+r.miss.join(", ")+'</i>' : '')
+      + '</div></div></div>';
+  });
+  box.innerHTML = html;
+  var lab3 = top.slice(0,3).map(function(r){ return r.site.id; });
+  drawMap(a, top[0].site.id, lab3);
+  if(typeof drawAnatomia === "function") drawAnatomia(top[0].site.id);
+  buildReferto();
+}
+
+/* =========================================================
+   4. Mappa dello spazio morfologico
+   ========================================================= */
+var TRANS_X = {conc:0.6, V1:1, V2:2, V3:3, V4:4, V5:5};
+var ASSE_Y  = {inf:1.0, disc:0.5, sup:0.05};
+
+function drawMap(a, highlightId, alsoLabel){
+  var svg = document.getElementById("map");
+  var W = 700, H = 400, L = 104, R = 24, T = 26, B = 54;
+  function px(x){ return L + (x - 0.3) / (5.3 - 0.3) * (W - L - R); }
+  function py(y){ return (H - B) - (y + 0.14) / 1.32 * (H - T - B); }
+  var g = "";
+
+  ["V1","V2","V3","V4","V5"].forEach(function(k){
+    var X = px(TRANS_X[k]);
+    g += '<line class="gl" x1="'+X+'" y1="'+T+'" x2="'+X+'" y2="'+(H-B)+'"/>';
+    g += '<text class="axl" x="'+X+'" y="'+(H-B+16)+'" text-anchor="middle">'+k+'</text>';
+  });
+  var Xc = px(TRANS_X.conc);
+  g += '<line class="gl" x1="'+Xc+'" y1="'+T+'" x2="'+Xc+'" y2="'+(H-B)+'" stroke-dasharray="3 3"/>';
+  g += '<text class="axl" x="'+Xc+'" y="'+(H-B+16)+'" text-anchor="middle">conc.</text>';
+  g += '<text class="axl" x="'+((L+W-R)/2)+'" y="'+(H-B+34)+'" text-anchor="middle">TRANSIZIONE PRECORDIALE</text>';
+
+  [["inf","asse inferiore"],["disc","discordanza"],["sup","asse superiore"]].forEach(function(p){
+    var Y = py(ASSE_Y[p[0]]);
+    g += '<line class="gl" x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'" stroke-dasharray="2 4"/>';
+    g += '<text class="zone" x="'+(L-6)+'" y="'+(Y+3)+'" text-anchor="end">'+p[1]+'</text>';
+  });
+
+  SITES.forEach(function(s){
+    var X = px(s.x), Y = py(s.y), col = regColor(s.reg);
+    var on = (s.id === highlightId);
+    var lbl = on || (alsoLabel && alsoLabel.indexOf(s.id) > -1);
+    g += '<g><title>'+s.nome+'</title>';
+    if(on) g += '<circle cx="'+X+'" cy="'+Y+'" r="13" fill="'+col+'" opacity="0.14"/>';
+    g += '<circle cx="'+X+'" cy="'+Y+'" r="'+(on?6:4)+'" fill="'+(on?col:"#fff")+'" stroke="'+col+'" stroke-width="'+(on?2:1.4)+'"/>';
+    if(lbl){
+      var tx = X + 11, anc = "start";
+      if(tx > W - R - 52){ tx = X - 11; anc = "end"; }
+      g += '<text class="lbl" x="'+tx+'" y="'+(Y-8)+'" text-anchor="'+anc+'" fill="'+col+'" opacity="'+(on?1:0.62)+'">'+s.abbr+'</text>';
+    }
+    g += '</g>';
+  });
+
+  if(a && a.trans && a.asse){
+    var pxx = px(TRANS_X[a.trans]), pyy = py(ASSE_Y[a.asse]);
+    g += '<g><line x1="'+(pxx-14)+'" y1="'+pyy+'" x2="'+(pxx+14)+'" y2="'+pyy+'" stroke="#111820" stroke-width="1.2"/>'
+      + '<line x1="'+pxx+'" y1="'+(pyy-14)+'" x2="'+pxx+'" y2="'+(pyy+14)+'" stroke="#111820" stroke-width="1.2"/>'
+      + '<circle cx="'+pxx+'" cy="'+pyy+'" r="19" fill="none" stroke="#111820" stroke-width="1" stroke-dasharray="3 3"/></g>';
+  }
+  svg.innerHTML = g;
+}
+
+/* =========================================================
+   5. Indici quantitativi
+   ========================================================= */
+function val(id){ var v = parseFloat(document.getElementById(id).value); return isNaN(v) ? null : v; }
+function selVal(id){ var v = parseInt(document.getElementById(id).value,10); return isNaN(v) ? null : v; }
+function row(nome, desc, valore, verdetto, cls){
+  return '<div class="res"><div class="res-n">'+nome+'<small>'+desc+'</small></div>'
+    + '<div class="res-v">'+valore+'</div>'
+    + '<div class="verdict '+cls+'">'+verdetto+'</div></div>';
+}
+var NA = ['dati mancanti','v-na'];
+
+function renderIndici(){
+  var rv1=val("i_rv1"), sv1=val("i_sv1"), rv2=val("i_rv2"), sv2=val("i_sv2"), rv3=val("i_rv3"), ri=val("i_ri");
+  var drv1=val("i_drv1"), drv2=val("i_drv2"), qrsd=val("i_qrsd"), trE=selVal("i_trE");
+  var srv1=val("s_rv1"), srv2=val("s_rv2"), ssv2=val("s_sv2"), srv3=val("s_rv3"), sqrsd=val("s_qrsd"), trS=selVal("s_tr");
+  var pdw=val("e_pdw"), idt=val("e_idt"), rs=val("e_rs"), mdt=val("e_mdt");
+  var h = "", r, c;
+
+  if(rv2 !== null && sv2 !== null && srv2 !== null && ssv2 !== null && (rv2+sv2) > 0 && (srv2+ssv2) > 0){
+    var pE = rv2/(rv2+sv2), pS = srv2/(srv2+ssv2);
+    r = pS > 0 ? pE/pS : null;
+    if(r !== null){
+      c = r >= 0.60 ? ['LVOT','v-lv'] : ['RVOT','v-rv'];
+      h += row("V2 transition ratio","soglia 0.60 per LVOT &middot; S 95 % Sp 100 %", r.toFixed(2), c[0], c[1]);
+    }
+  } else h += row("V2 transition ratio","richiede R e S in V2 nell'ectopico e nel sinusale","-",NA[0],NA[1]);
+
+  if(sv2 !== null && rv3 !== null && rv3 > 0){
+    r = sv2/rv3;
+    c = r <= 1.5 ? ['LVOT','v-lv'] : ['RVOT','v-rv'];
+    h += row("Indice V2S/V3R","soglia 1.5 per LVOT &middot; AUC 0.964, S 89 % Sp 94 %", r.toFixed(2), c[0], c[1]);
+  } else h += row("Indice V2S/V3R","richiede S in V2 e R in V3 dell'ectopico","-",NA[0],NA[1]);
+
+  if(trE !== null && trS !== null){
+    r = trE - trS;
+    c = r < 0 ? ['LVOT','v-lv'] : ['RVOT','v-rv'];
+    h += row("Transitional zone index","transizione ectopico meno transizione sinusale, soglia inferiore a 0 per LVOT",
+      (r>0?"+":"")+r.toFixed(0), c[0], c[1]);
+  } else h += row("Transitional zone index","richiede le due derivazioni di transizione","-",NA[0],NA[1]);
+
+  var dR = (drv1 !== null || drv2 !== null) ? Math.max(drv1 || 0, drv2 || 0) : null;
+  if(dR !== null && qrsd !== null && qrsd > 0){
+    r = dR/qrsd*100;
+    c = r >= 50 ? ['cuspidi aortiche','v-lv'] : ['RVOT','v-rv'];
+    h += row("Indice di durata della R","durata R maggiore fra V1 e V2 su durata QRS, soglia 50 %", r.toFixed(0)+" %", c[0], c[1]);
+  } else h += row("Indice di durata della R","richiede durata R in V1 o V2 e durata QRS","-",NA[0],NA[1]);
+
+  var a1 = (rv1 !== null && sv1 !== null && sv1 > 0) ? rv1/sv1 : null;
+  var a2 = (rv2 !== null && sv2 !== null && sv2 > 0) ? rv2/sv2 : null;
+  if(a1 !== null || a2 !== null){
+    r = Math.max(a1 === null ? -1 : a1, a2 === null ? -1 : a2)*100;
+    c = r >= 30 ? ['cuspidi aortiche','v-lv'] : ['RVOT','v-rv'];
+    h += row("Indice di ampiezza R/S","rapporto R/S maggiore fra V1 e V2, soglia 30 %", r.toFixed(0)+" %", c[0], c[1]);
+  } else h += row("Indice di ampiezza R/S","richiede R e S in V1 o in V2","-",NA[0],NA[1]);
+
+  var sumE = [rv1,rv2,rv3].every(function(x){return x !== null;}) ? rv1+rv2+rv3 : null;
+  var sumS = [srv1,srv2,srv3].every(function(x){return x !== null;}) ? srv1+srv2+srv3 : null;
+  if(sumE !== null && sumS !== null && sumS > 0){
+    r = sumE/sumS;
+    c = r >= 0.9 ? ['LVOT','v-lv'] : ['RVOT','v-rv'];
+    h += row("RV1-V3 transition ratio","somma delle R in V1-V3 ectopico su sinusale, soglia 0.9", r.toFixed(2), c[0], c[1]);
+  } else h += row("RV1-V3 transition ratio","richiede le R in V1, V2, V3 nei due battiti","-",NA[0],NA[1]);
+
+  if(ri !== null){
+    c = ri >= 0.45 ? ['RCC o L-RCC','v-lv'] : ['RVOT','v-rv'];
+    h += row("Ampiezza della R in derivazione I","soglia 0.45 mV, validata nei casi con transizione in V3", ri.toFixed(2)+" mV", c[0], c[1]);
+  } else h += row("Ampiezza della R in derivazione I","richiede l'ampiezza della R in I","-",NA[0],NA[1]);
+
+  if(sv1 !== null && sv2 !== null){
+    r = sv1+sv2;
+    if(r <= 9.25) c = ['LVOT','v-lv']; else if(r > 12.75) c = ['RVOT','v-rv']; else c = ['zona grigia','v-na'];
+    h += row("Somma S in V1 e V2","fino a 9.25 mV orienta su LVOT, oltre 12.75 mV su RVOT", r.toFixed(2)+" mV", c[0], c[1]);
+  } else h += row("Somma S in V1 e V2","richiede S in V1 e in V2","-",NA[0],NA[1]);
+
+  if(qrsd !== null && sqrsd !== null && sqrsd > 0){
+    r = qrsd/sqrsd;
+    c = r >= 1.9 ? ['parete libera','v-rv'] : ['setto','v-na'];
+    h += row("Rapporto di durata ectopico su sinusale","soglia 1.9 per la parete libera del RVOT", r.toFixed(2), c[0], c[1]);
+  } else h += row("Rapporto di durata ectopico su sinusale","richiede la durata del QRS nei due battiti","-",NA[0],NA[1]);
+
+  h += '<div class="legendbar">criteri per l\'origine epicardica o intramurale</div>';
+
+  if(mdt !== null && qrsd !== null && qrsd > 0){
+    r = mdt/qrsd;
+    c = r >= 0.55 ? ['epicardico','v-epi'] : ['endocardico','v-na'];
+    h += row("Maximum deflection index","soglia 0.55 &middot; Sp 89 %, S 30 %", r.toFixed(2), c[0], c[1]);
+    var mdiRadio = document.querySelector('input[name="mdi"][value="'+(r>=0.55?"hi":"lo")+'"]');
+    if(mdiRadio && !mdiRadio.checked){ mdiRadio.checked = true; setTimeout(renderCandidati, 0); }
+  } else h += row("Maximum deflection index","richiede tempo alla massima deflessione e durata QRS","-",NA[0],NA[1]);
+
+  var crit = [], tot = 0, done = 0;
+  if(pdw !== null){ done++; if(pdw >= 34){ crit.push("pseudo-delta"); tot++; } }
+  if(idt !== null){ done++; if(idt >= 85){ crit.push("IDT"); tot++; } }
+  if(rs  !== null){ done++; if(rs  >= 121){ crit.push("RS piu' breve"); tot++; } }
+  if(done){
+    c = tot >= 2 ? ['epicardico','v-epi'] : tot === 1 ? ['possibile','v-na'] : ['endocardico','v-na'];
+    h += row("Criteri di Berruezo","pseudo-delta 34 ms, IDT 85 ms, RS 121 ms", tot+"/"+done, c[0], c[1]);
+    if(crit.length) h += '<p class="hint" style="margin:6px 0 0">Criteri soddisfatti: '+crit.join(", ")+'.</p>';
+  } else h += row("Criteri di Berruezo","richiede almeno uno dei tre intervalli","-",NA[0],NA[1]);
+
+  document.getElementById("idxOut").innerHTML = h;
+  buildReferto();
+}
+
+/* =========================================================
+   6. Atlante e segni
+   ========================================================= */
+function renderAtlante(){
+  var tb = document.querySelector("#atlante tbody"), h = "";
+  SITES.forEach(function(s){
+    var col = regColor(s.reg);
+    var tr = (s.trans || []).map(function(t){return t === "conc" ? "concordanza" : t;}).join(", ") || "variabile";
+    h += '<tr data-id="'+s.id+'" style="cursor:pointer">'
+      + '<td><b style="color:'+col+'">'+s.nome+'</b><br><span class="mono" style="font-size:11px;color:var(--ink-3)">'+regName(s.reg)+'</span>'
+      + '<br><span class="catbadge '+CAT_CLS[catAtleta(s)[0]]+'" style="margin-top:4px;display:inline-block">'+CAT_LAB[catAtleta(s)[0]]+'</span></td>'
+      + '<td><div class="ecgcell">'+sitePanel(s,false,'atl')+'</div></td>'
+      + '<td>'+s.v1+'</td>'
+      + '<td>'+s.asseTxt+'</td>'
+      + '<td class="mono">'+tr+'</td>'
+      + '<td>'+s.firma+' <span style="color:var(--ink-3)">'+s.note+'</span>'
+      + '<p class="abl"><b>approccio</b>'+s.abl+'</p></td></tr>';
+  });
+  tb.innerHTML = h;
+  tb.querySelectorAll("tr").forEach(function(tr){
+    tr.addEventListener("click", function(){
+      go("p-morfo");
+      highlightSite(tr.getAttribute("data-id"));
+    });
+  });
+}
+
+function renderSegni(){
+  var tb = document.querySelector("#segni tbody"), h = "";
+  SEGNI.forEach(function(p){
+    h += '<tr><td class="mono" style="font-size:12px;width:52%">'+p[0]+'</td><td><b>'+p[1]+'</b></td></tr>';
+  });
+  tb.innerHTML = h;
+}
+
+/* =========================================================
+   4bis. Mappa anatomica sul preparato
+   Ancore: sigle degli autori localizzate sull'immagine
+   RVOT (150,48) RCC (200,109) LCC (156,160) NCC (219,202)
+   MV (138,232) TV (272,252), in coordinate del ritaglio 410 x 410.
+   Gli indicatori sono collocati rispetto a queste ancore.
+   ========================================================= */
+var ANAT = {
+  psc:        [140, 16], rvot_fw:    [119, 60], rvot_sept: [172, 66], ifm:      [224, 84],
+  rcc:        [206, 96], lrcc:      [172,128], lcc:       [146,172], lv_ph:    [214,172],
+  intramural: [186,142], lvot_sub:  [166,196], amc:       [150,200], summit:   [118,130],
+  ma_al:      [ 97,213], ma_ps:     [166,262], epi_lat:   [ 80,244], crux:     [194,294],
+  ta_sept:    [244,226], ta_fw:     [316,272]
+};
+var SUBVAL = ["pm_al","pm_pm","lpf","laf","rv_pap","rv_apex","lv_apex"];
+var ANA_SEL = null;
+
+function drawAnatomia(highlightId){
+  var svg = document.getElementById("anaSvg");
+  if(!svg) return;
+  var g = "";
+  /* cuspide non coronarica, segnalata ma non aritmogena */
+  g += '<g data-id="_ncc" role="button" tabindex="0" aria-label="cuspide non coronarica">'
+    +  '<title>Cuspide non coronarica: praticamente mai aritmogena</title>'
+    +  '<circle cx="219" cy="202" r="6" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-opacity=".85" stroke-dasharray="2.5 2.5"/></g>';
+
+  Object.keys(ANAT).forEach(function(id){
+    var s = siteById(id);
+    if(!s) return;
+    var p = ANAT[id], col = regColor(s.reg);
+    var on = (id === highlightId);
+    var intr = (s.reg === "EPI");
+    g += '<g data-id="'+id+'" role="button" tabindex="0" aria-label="'+s.nome+'"><title>'+s.nome+'</title>';
+    if(on) g += '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="15" fill="'+col+'" opacity=".30"/>'
+              + '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="15" fill="none" stroke="#fff" stroke-width="1.4" opacity=".9"/>';
+    g += '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(on?7:5.4)+'" fill="'+(intr?"#fff":col)+'" '
+      +  'stroke="'+(intr?col:"#ffffff")+'" stroke-width="'+(on?2.4:2)+'"'
+      +  (intr?' stroke-dasharray="3 2"':'')+'/>';
+    if(on){
+      var lab = s.abbr, lw = lab.length*6.4 + 12;
+      var lx = p[0] + 14, anchor = "start";
+      if(lx + lw > 404){ lx = p[0] - 14 - lw; }
+      g += '<rect x="'+lx+'" y="'+(p[1]-9)+'" width="'+lw+'" height="18" rx="2" fill="#111820" opacity=".88"/>'
+        +  '<text x="'+(lx+lw/2)+'" y="'+(p[1]+4)+'" text-anchor="middle" font-family="IBM Plex Sans Condensed, sans-serif" '
+        +  'font-size="11.5" font-weight="700" fill="#ffffff">'+lab+'</text>';
+    }
+    g += '</g>';
+  });
+  svg.innerHTML = g;
+
+  svg.querySelectorAll("g[data-id]").forEach(function(el){
+    var id = el.getAttribute("data-id");
+    function sel(){
+      if(id === "_ncc"){
+        setAnaCap("Cuspide non coronarica", "confina con tessuto atriale: aritmie ventricolari genuine da questa sede sono eccezionali");
+        return;
+      }
+      ANA_SEL = id;
+      highlightSite(id, true);
+    }
+    el.addEventListener("click", sel);
+    el.addEventListener("mouseenter", function(){
+      var s = siteById(id);
+      if(s) setAnaCap(s.nome, regName(s.reg));
+      else if(id === "_ncc") setAnaCap("Cuspide non coronarica", "non aritmogena");
+    });
+    el.addEventListener("keydown", function(ev){
+      if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); sel(); }
+    });
+  });
+
+  var s2 = siteById(highlightId);
+  if(s2 && ANAT[highlightId]) setAnaCap(s2.nome, regName(s2.reg));
+  drawSubval(highlightId);
+}
+
+function setAnaCap(t, sub){
+  var el = document.getElementById("anaCap");
+  if(el) el.innerHTML = t + (sub ? '<span>'+sub+'</span>' : '');
+}
+
+function drawSubval(highlightId){
+  var box = document.getElementById("subval");
+  if(!box) return;
+  var h = "";
+  SUBVAL.forEach(function(id){
+    var s = siteById(id);
+    if(!s) return;
+    h += '<button type="button" class="chip'+(id === highlightId ? " on" : "")+'" data-id="'+id+'">'
+      +  '<i style="background:'+regColor(s.reg)+'"></i>'+s.abbr+'</button>';
+  });
+  box.innerHTML = h;
+  box.querySelectorAll(".chip").forEach(function(b){
+    b.addEventListener("click", function(){ highlightSite(b.getAttribute("data-id"), true); });
+  });
+}
+
+/* evidenzia una sede in entrambe le viste */
+function highlightSite(id, fromMap){
+  drawAnatomia(id);
+  drawMap(readMorfo(), id);
+  var s = siteById(id);
+  if(s && SUBVAL.indexOf(id) > -1) setAnaCap(s.nome, "sede sotto il piano valvolare, non visibile su questa sezione");
+  else if(s) setAnaCap(s.nome, regName(s.reg));
+  if(!fromMap && typeof scrollTo_ === "function") scrollTo_("anawrap", "center");
+}
+
+/* commutatore fra le due viste */
+function initViewToggle(){
+  var btns = document.querySelectorAll(".viewtoggle button");
+  btns.forEach(function(b){
+    b.addEventListener("click", function(){
+      btns.forEach(function(x){ x.classList.toggle("on", x === b); });
+      var v = b.getAttribute("data-v");
+      document.getElementById("viewAna").style.display = (v === "ana") ? "" : "none";
+      document.getElementById("viewEcg").style.display = (v === "ecg") ? "" : "none";
+      document.getElementById("mapHint").textContent = (v === "ana")
+        ? "Le sedi sono collocate sul preparato anatomico rispetto alle strutture etichettate nella figura originale. Passa il puntatore o clicca su un indicatore per il nome."
+        : "Lettura complementare: la stessa sede letta come coordinate elettrocardiografiche invece che anatomiche.";
+    });
+  });
+  /* se l'immagine manca, la vista anatomica lo dichiara */
+  var probe = new Image();
+  probe.onerror = function(){
+    var w = document.getElementById("anawrap");
+    if(w) w.outerHTML = '<div class="anafall">Il file <code>enriquez-2024-central-illustration.webp</code> non e\' stato trovato: la vista anatomica richiede quel file nella stessa cartella. La vista Spazio ECG funziona comunque.</div>';
+  };
+  probe.src = "enriquez-2024-central-illustration.webp";
+}
+
+/* =========================================================
+   7. Rischio di cardiomiopatia
+   ========================================================= */
+function renderRischio(){
+  function rad(n){ var e = document.querySelector('input[name="'+n+'"]:checked'); return e && e.value ? e.value : null; }
+  var burden = rad("burden"), rqrs = rad("rqrs"), rsede = rad("rsede"), ef = rad("ef");
+  var flags = Array.prototype.slice.call(document.querySelectorAll("#rflags input:checked")).map(function(i){return i.value;});
+
+  var pts = 0, drivers = [];
+  if(burden === "d"){ pts += 3; drivers.push("burden superiore al 20 %"); }
+  else if(burden === "c"){ pts += 2; drivers.push("burden fra il 10 e il 20 %"); }
+  else if(burden === "b"){ pts += 1; drivers.push("burden fra il 5 e il 10 %"); }
+  if(rqrs === "hi"){ pts += 2; drivers.push("QRS ectopico pari o superiore a 150 ms"); }
+  if(rsede === "epi"){ pts += 2; drivers.push("sede epicardica o intramurale"); }
+  else if(rsede === "non"){ pts += 1; drivers.push("sede non da tratto di efflusso"); }
+  var fmap = {asint:["assenza di sintomi",1], interp:["extrasistoli interpolate",1],
+    circ:["assenza di variazione circadiana",1], maschio:["sesso maschile",1],
+    multi:["morfologie multiple",1], lunga:["esposizione prolungata",1],
+    dilat:["dilatazione o deformazione ridotta del VS",2], corto:["accoppiamento molto breve",0]};
+  flags.forEach(function(f){ if(fmap[f]){ pts += fmap[f][1]; drivers.push(fmap[f][0]); } });
+
+  var lvl, col, txt;
+  if(ef === "red" || ef === "mild"){
+    lvl = "Disfunzione gia' presente"; col = "var(--warn)";
+    txt = "Con disfunzione ventricolare sinistra e burden significativo l'ipotesi di cardiomiopatia PVC-indotta va posta esplicitamente. La conferma e' retrospettiva: si ottiene documentando il recupero della funzione dopo soppressione efficace dell'ectopia, con l'ablazione o con la terapia antiaritmica. Prima di attribuire la disfunzione alle extrasistoli va esclusa una cardiopatia strutturale sottostante di cui l'ectopia sia solo la manifestazione, e la risonanza magnetica con studio del tessuto e' l'esame chiave.";
+  } else if(pts >= 6){
+    lvl = "Profilo di rischio elevato"; col = "var(--warn)";
+    txt = "La combinazione di fattori individua un paziente da sorvegliare da vicino anche con funzione attualmente conservata. Un ecocardiogramma con deformazione longitudinale globale, ripetuto a distanza ravvicinata, permette di intercettare la disfunzione prima che l'eiezione scenda.";
+  } else if(pts >= 3){
+    lvl = "Profilo di rischio intermedio"; col = "var(--rv)";
+    txt = "Sorveglianza periodica ragionevole: quantificazione del burden con monitoraggio prolungato, ecocardiogramma di riferimento con deformazione longitudinale globale e rivalutazione a distanza. La decisione sull'ablazione dipende soprattutto dai sintomi e dall'andamento della funzione.";
+  } else {
+    lvl = "Profilo di rischio basso"; col = "var(--ok)";
+    txt = "Con burden contenuto, QRS ectopico stretto, origine dal tratto di efflusso e funzione conservata la prognosi e' favorevole. Rassicurazione e rivalutazione a distanza sono in genere sufficienti.";
+  }
+
+  var h = '<p class="riskbadge" style="color:'+col+';margin:0 0 4px">'+lvl+'</p>'
+    + '<p class="mono" style="font-size:11.5px;color:var(--ink-3);margin:0 0 12px">punteggio dei determinanti: '+pts+'</p>'
+    + '<p class="rtxt" style="font-size:13.5px;margin:0 0 12px">'+txt+'</p>';
+  if(flags.indexOf("corto") > -1){
+    h += '<div class="callout warnc" style="margin:0 0 12px">Accoppiamento molto breve segnalato: il problema prioritario diventa il rischio di innesco di fibrillazione ventricolare, non la cardiomiopatia. Va valutata la morfologia del battito che innesca e considerato un percorso dedicato.</div>';
+  }
+  if(drivers.length){
+    h += '<p class="hint" style="margin:0 0 4px"><b>Elementi che pesano in questo caso</b></p><ul style="margin:0;padding-left:20px;font-size:13px;color:var(--ink-2)">';
+    drivers.forEach(function(d){ h += '<li>'+d+'</li>'; });
+    h += '</ul>';
+  }
+  h += '<div class="callout" style="margin-top:14px">Il punteggio non e\' uno strumento validato: raccoglie in forma leggibile i determinanti descritti in letteratura per orientare l\'intensita\' del follow up.</div>';
+  document.getElementById("riskOut").innerHTML = h;
+  buildReferto();
+}
+
+/* =========================================================
+   8. Referto
+   ========================================================= */
+var refertoText = "";
+
+function buildReferto(){
+  var a = readMorfo(), ranked = scoreSites(a);
+  var L = [];
+  L.push("ANALISI MORFOLOGICA DEL BATTITO ECTOPICO VENTRICOLARE");
+  L.push("");
+
+  var diz = {
+    bbb:{lbbb:"morfologia tipo blocco di branca sinistra in V1", rbbb:"morfologia tipo blocco di branca destra in V1"},
+    asse:{inf:"asse frontale inferiore", sup:"asse frontale superiore", disc:"discordanza delle derivazioni inferiori, II negativa e III positiva"},
+    v6pol:{pos:"polarita' netta positiva in V6", neg:"polarita' netta negativa in V6"},
+    qrs:{narrow:"durata del QRS inferiore a 130 ms", mid:"durata del QRS fra 130 e 150 ms", wide:"durata del QRS superiore a 150 ms"},
+    mdi:{hi:"maximum deflection index pari o superiore a 0.55", lo:"maximum deflection index inferiore a 0.55"},
+    leadI:{pos:"derivazione I positiva", iso:"derivazione I isoelettrica o multifasica", neg:"derivazione I negativa"},
+    v6:{noS:"assenza di onda S in V5-V6", S:"onda S presente in V5-V6"},
+    notch:{si:"notching medio o tardivo del QRS", no:"assenza di notching medio o tardivo"},
+    qI:{si:"pattern QS in derivazione I", no:"assenza di pattern QS in derivazione I"},
+    qinf:{si:"onda Q nelle derivazioni inferiori", no:"assenza di onda Q nelle derivazioni inferiori"},
+    qavl:{si:"onda Q in aVL con rapporto aVL su aVR superiore a 1", no:"assenza di onda Q significativa in aVL"},
+    qavr:{si:"pattern QS in aVR con notch medio-QRS", no:"assenza di pattern QS in aVR con notch"}
+  };
+
+  var desc = [];
+  KEYS.forEach(function(k){
+    if(a[k] === null) return;
+    if(k === "trans"){ desc.push(a.trans === "conc" ? "concordanza positiva precordiale" : "transizione precordiale in "+a.trans); return; }
+    if(diz[k] && diz[k][a[k]]) desc.push(diz[k][a[k]]);
+  });
+
+  if(desc.length){
+    L.push("Caratteri rilevati");
+    L.push("  " + desc.join("; ") + ".");
+  } else {
+    L.push("Caratteri rilevati: nessuno inserito.");
+  }
+  L.push("");
+
+  var top = ranked.filter(function(r){return r.pct > 0;}).slice(0,3);
+  if(top.length){
+    L.push("Sede di origine piu' probabile");
+    L.push("  " + top[0].site.nome + " (concordanza " + top[0].pct + " %).");
+    if(top[0].site.id === "rvot_sept" && settoreRvot(a.leadI)) L.push("  " + settoreRvot(a.leadI));
+    if(top[0].site.id === "ifm" && bandaIfm(a.leadI)) L.push("  " + bandaIfm(a.leadI));
+    L.push("  " + top[0].site.firma);
+    L.push("  Approccio: " + top[0].site.abl);
+    if(top.length > 1){
+      L.push("");
+      L.push("Diagnosi differenziale");
+      top.slice(1).forEach(function(r){ L.push("  - " + r.site.nome + " (" + r.pct + " %)"); });
+    }
+  }
+
+  var idxLines = [];
+  document.querySelectorAll("#idxOut .res").forEach(function(el){
+    var n = el.querySelector(".res-n"), v = el.querySelector(".res-v"), d = el.querySelector(".verdict");
+    if(!n || !v || !d) return;
+    if(v.textContent.trim() === "-") return;
+    idxLines.push("  " + n.childNodes[0].textContent.trim() + ": " + v.textContent.trim() + " (" + d.textContent.trim() + ")");
+  });
+  if(idxLines.length){
+    L.push("");
+    L.push("Indici quantitativi");
+    L = L.concat(idxLines);
+  }
+
+  var sb = document.querySelector("#sportOut .pillok, #sportOut .pillint, #sportOut .pillko");
+  if(sb){
+    L.push("");
+    L.push("Lettura in ottica sportiva");
+    L.push("  Categoria morfologica: " + sb.textContent.trim() + ".");
+    var sp2 = document.querySelector("#sportOut p[style*='13.5px']");
+    if(sp2) L.push("  " + sp2.textContent.trim());
+    var lis = document.querySelectorAll("#sportOut ul li");
+    if(lis.length){
+      var el2 = [];
+      lis.forEach(function(x){ el2.push(x.textContent.trim()); });
+      L.push("  Elementi che spingono ad approfondire: " + el2.join(", ") + ".");
+    }
+  }
+
+  var rb = document.querySelector("#riskOut .riskbadge");
+  if(rb){
+    L.push("");
+    L.push("Profilo di rischio di cardiomiopatia PVC-indotta");
+    L.push("  " + rb.textContent.trim() + ".");
+    var rp = document.querySelector("#riskOut .rtxt");
+    if(rp) L.push("  " + rp.textContent.trim());
+  }
+
+  L.push("");
+  L.push("Nota: la stima si basa sul solo elettrocardiogramma di superficie, identifica il punto di uscita elettrico e non sostituisce la mappatura elettroanatomica ne' il pace mapping.");
+
+  refertoText = L.join("\n");
+  var box = document.getElementById("refertoBox");
+  if(box && document.activeElement !== box) box.value = refertoText;
+}
+
+function copia(){
+  var box = document.getElementById("refertoBox");
+  var r = box.value;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(r).then(function(){ toast("Testo copiato"); }, function(){ fallbackCopy(box); });
+  } else fallbackCopy(box);
+}
+function fallbackCopy(box){
+  box.select();
+  try{ document.execCommand("copy"); toast("Testo copiato"); }
+  catch(e){ toast("Copia non riuscita, seleziona il testo manualmente"); }
+  window.getSelection().removeAllRanges();
+}
+function toast(m){
+  var t = document.getElementById("toast");
+  t.textContent = m; t.classList.add("on");
+  setTimeout(function(){ t.classList.remove("on"); }, 1800);
+}
+
+/* =========================================================
+   9. Bibliografia
+   ========================================================= */
+var REFS = {
+ ref1:[
+  {a:"Yamada T.", t:"Twelve-lead electrocardiographic localization of idiopathic premature ventricular contraction origins.", j:"J Cardiovasc Electrophysiol 2019;30:2603-17.", pmid:"31502322", n:"Gerarchia dei caratteri generali e dei segni specifici; e' l'impianto di questo strumento."},
+  {a:"Enriquez A, Muser D, Markman TM, Garcia F.", t:"Mapping and ablation of premature ventricular complexes: state of the art.", j:"JACC Clin Electrophysiol 2024;10:1206-22.", pmid:"38639702", n:"Relazioni anatomiche, approcci per sede, origine intramurale e strutture intracavitarie."},
+  {a:"Enriquez A, Baranchuk A, Briceno D, Saenz L, Garcia F.", t:"How to use the 12-lead ECG to predict the site of origin of idiopathic ventricular arrhythmias.", j:"Heart Rhythm 2019;16:1538-44.", pmid:"30954600", n:"Approccio anatomico sequenziale."},
+  {a:"Anderson RD, Kumar S, Parameswaran R, et al.", t:"Differentiating right- and left-sided outflow tract ventricular arrhythmias: classical ECG signatures and prediction algorithms.", j:"Circ Arrhythm Electrophysiol 2019;12:e007392.", q:"Differentiating right and left sided outflow tract ventricular arrhythmias prediction algorithms", n:"Revisione sistematica di tutti gli algoritmi con prestazioni a confronto."},
+  {a:"Hutchinson MD, Garcia FC.", t:"An organized approach to the localization, mapping, and ablation of outflow tract ventricular arrhythmias.", j:"J Cardiovasc Electrophysiol 2013;24:1189-97.", pmid:"24015911"},
+  {a:"Muser D, Tritto M, Mariani MV, et al.", t:"Diagnosis and treatment of idiopathic premature ventricular contractions: a stepwise approach based on the site of origin.", j:"Diagnostics 2021;11:1840.", q:"Diagnosis and treatment of idiopathic premature ventricular contractions stepwise approach site of origin", n:"Descrive il gradiente di polarita' in derivazione I lungo il vestibolo."},
+  {a:"Kamakura S, Shimizu W, Matsuo K, et al.", t:"Localization of optimal ablation site of idiopathic ventricular tachycardia from right and left ventricular outflow tract by body surface ECG.", j:"Circulation 1998;98:1525-33.", q:"Kamakura localization optimal ablation site idiopathic ventricular tachycardia outflow tract body surface ECG"},
+  {a:"Xiong Y, Wang X, Wang H, et al.", t:"Electrocardiographic characteristics of idiopathic ventricular arrhythmias based on anatomy.", j:"Ann Noninvasive Electrocardiol 2020;25:e12782.", q:"Electrocardiographic characteristics of idiopathic ventricular arrhythmias based on anatomy"}
+ ],
+ ref2:[
+  {a:"Betensky BP, Park RE, Marchlinski FE, et al.", t:"The V2 transition ratio: a new electrocardiographic criterion for distinguishing left from right ventricular outflow tract tachycardia origin.", j:"J Am Coll Cardiol 2011;57:2255-62.", q:"V2 transition ratio new electrocardiographic criterion distinguishing left from right ventricular outflow tract", n:"Soglia 0.60, sensibilita' 95 % e specificita' 100 % nella coorte prospettica con transizione in V3."},
+  {a:"Yoshida N, Yamada T, McElderry HT, et al.", t:"A novel electrocardiographic criterion for differentiating a left from right ventricular outflow tract tachycardia origin: the V2S/V3R index.", j:"J Cardiovasc Electrophysiol 2014;25:747-53.", pmid:"24612087", n:"AUC 0.964 su 207 pazienti, superiore agli indici precedenti."},
+  {a:"Yoshida N, Inden Y, Uchikawa T, et al.", t:"Novel transitional zone index allows more accurate differentiation between idiopathic right ventricular outflow tract and aortic sinus cusp ventricular arrhythmias.", j:"Heart Rhythm 2011;8:349-56.", q:"transitional zone index differentiation right ventricular outflow tract aortic sinus cusp ventricular arrhythmias"},
+  {a:"Ouyang F, Fotuhi P, Ho SY, et al.", t:"Repetitive monomorphic ventricular tachycardia originating from the aortic sinus cusp: electrocardiographic characterization for guiding catheter ablation.", j:"J Am Coll Cardiol 2002;39:500-8.", q:"Ouyang repetitive monomorphic ventricular tachycardia originating aortic sinus cusp electrocardiographic characterization", n:"Origine degli indici di durata della R e di ampiezza R/S in V1-V2."},
+  {a:"Efremidis M, Vlachos K, Letsas KP, et al.", t:"The RV1-V3 transition ratio: a novel electrocardiographic criterion for the differentiation of right versus left outflow tract premature ventricular complexes.", j:"Heart Rhythm O2 2021;2:521-8.", q:"RV1-V3 transition ratio novel electrocardiographic criterion differentiation right versus left outflow tract"},
+  {a:"Wang J, Zhang J, Li B, et al.", t:"Lead I R-wave amplitude to distinguish ventricular arrhythmias with lead V3 transition originating from the left versus right ventricular outflow tract.", j:"Clin Cardiol 2021;44:78-86.", q:"Lead I R wave amplitude distinguish ventricular arrhythmias lead V3 transition left versus right ventricular outflow tract", n:"Soglia 0.45 mV, AUC 0.926, specifica per cuspide destra e giunzione."},
+  {a:"Dixit S, Gerstenfeld EP, Callans DJ, Marchlinski FE.", t:"Electrocardiographic patterns of superior right ventricular outflow tract tachycardias: distinguishing septal and free-wall sites of origin.", j:"J Cardiovasc Electrophysiol 2003;14:1-7.", q:"Electrocardiographic patterns superior right ventricular outflow tract tachycardias distinguishing septal free wall", n:"Notching nelle inferiori e R maggiore o uguale a S in V4 per la parete libera."},
+  {a:"Yamada T, Plumb VJ, McElderry HT, et al.", t:"Focal ventricular arrhythmias originating from the left ventricle adjacent to the membranous septum.", j:"Europace 2010;12:1467-74.", q:"Focal ventricular arrhythmias originating from the left ventricle adjacent to the membranous septum Yamada", n:"Da qui i criteri per il setto sinistro para-hisiano: III negativa, aVL positiva."},
+  {a:"Ouyang F, Mathew S, Wu S, et al.", t:"Ventricular arrhythmias arising from the left ventricular outflow tract below the aortic sinus cusps.", j:"Circ Arrhythm Electrophysiol 2014;7:445-55.", q:"Ventricular arrhythmias arising left ventricular outflow tract below the aortic sinus cusps transseptal"},
+  {a:"Bala R, Garcia FC, Hutchinson MD, et al.", t:"Electrocardiographic and electrophysiologic features of ventricular arrhythmias originating from the right/left coronary cusp commissure.", j:"Heart Rhythm 2010;7:312-22.", q:"Electrocardiographic electrophysiologic features ventricular arrhythmias right left coronary cusp commissure", n:"Il pattern qrS in V1-V2 come firma della giunzione."}
+ ],
+ ref3:[
+  {a:"Berruezo A, Mont L, Nava S, Chueca E, Bartholomay E, Brugada J.", t:"Electrocardiographic recognition of the epicardial origin of ventricular tachycardias.", j:"Circulation 2004;109:1842-7.", q:"Electrocardiographic recognition epicardial origin ventricular tachycardias Berruezo", n:"Pseudo-delta 34 ms, IDT 85 ms, RS piu' breve 121 ms."},
+  {a:"Daniels DV, Lu YY, Morton JB, et al.", t:"Idiopathic epicardial left ventricular tachycardia originating remote from the sinus of Valsalva.", j:"Circulation 2006;113:1659-66.", q:"Idiopathic epicardial left ventricular tachycardia originating remote sinus of Valsalva maximum deflection index", n:"Introduce il maximum deflection index con soglia 0.55."},
+  {a:"Valles E, Bazan V, Marchlinski FE.", t:"ECG criteria to identify epicardial ventricular tachycardia in nonischemic cardiomyopathy.", j:"Circ Arrhythm Electrophysiol 2010;3:63-71.", q:"ECG criteria identify epicardial ventricular tachycardia nonischemic cardiomyopathy Valles", n:"Nella cardiomiopatia non ischemica il MDI ha specificita' 89 % e sensibilita' 30 %; l'IDT si comporta meglio."},
+  {a:"Santangeli P, Marchlinski FE, Zado ES, et al.", t:"Percutaneous epicardial ablation of ventricular arrhythmias arising from the left ventricular summit.", j:"Circ Arrhythm Electrophysiol 2015;8:337-43.", q:"Percutaneous epicardial ablation ventricular arrhythmias arising left ventricular summit"},
+  {a:"Enriquez A, Malavassi F, Saenz LC, et al.", t:"How to map and ablate left ventricular summit arrhythmias.", j:"Heart Rhythm 2017;14:141-8.", q:"How to map and ablate left ventricular summit arrhythmias"},
+  {a:"Doppalapudi H, Yamada T, Ramaswamy K, Ahn J, Kay GN.", t:"Idiopathic focal epicardial ventricular tachycardia originating from the crux of the heart.", j:"Heart Rhythm 2009;6:44-50.", q:"Idiopathic focal epicardial ventricular tachycardia originating from the crux of the heart"},
+  {a:"Yamada T, Doppalapudi H, McElderry HT, et al.", t:"Idiopathic ventricular arrhythmias originating from intramural foci in the left ventricular outflow tract.", j:"Circ Arrhythm Electrophysiol 2016;9:e004159.", q:"Idiopathic ventricular arrhythmias originating from intramural foci in the left ventricular outflow tract", n:"Caratterizzazione delle origini intramurali del setto basale."},
+  {a:"Tholakanahalli VN, Bertog S, Roukoz H, Shivkumar K.", t:"Catheter ablation of ventricular tachycardia using intracoronary wire mapping and coil embolization.", j:"Heart Rhythm 2013;10:292-6.", q:"Catheter ablation ventricular tachycardia intracoronary wire mapping coil embolization"}
+ ],
+ ref4:[
+  {a:"Al'Aref SJ, Ip JE, Markowitz SM, et al.", t:"Differentiation of papillary muscle from fascicular and mitral annular ventricular arrhythmias in patients with and without structural heart disease.", j:"Circ Arrhythm Electrophysiol 2015;8:616-24.", pmid:"25925230", n:"Algoritmo su durata del QRS, rapporto R/S in V5, concordanza precordiale e rapporto R su R' in V1."},
+  {a:"Yamada T, Yoshida N, Litovsky SH, Itoh T, Doppalapudi H, Kay GN.", t:"Idiopathic ventricular arrhythmias originating from the infundibular muscles: prevalence, electrocardiographic and electrophysiological characteristics, and outcome of catheter ablation.", j:"Circ Arrhythm Electrophysiol 2018;11:e005749.", pmid:"29874168", n:"Banda parietale e banda settale: R in derivazione I nella parietale, S nella settale; QS in aVR e notch medio-QRS in tutte."},
+  {a:"Enriquez A, Garcia F.", t:"Ventricular arrhythmias from the infundibular muscles: another step in understanding the complex right ventricular anatomy.", j:"Circ Arrhythm Electrophysiol 2018;11:e006248.", pmid:"29874172", n:"Editoriale che inquadra le strutture intracavitarie come categoria a se' per difficolta' procedurale."},
+  {a:"Enriquez A, Supple GE, Marchlinski FE, Garcia FC.", t:"How to map and ablate papillary muscle ventricular arrhythmias.", j:"Heart Rhythm 2017;14:1721-8.", q:"How to map and ablate papillary muscle ventricular arrhythmias"},
+  {a:"Enriquez A, Pathak RK, Santangeli P, et al.", t:"Inferior lead discordance in ventricular arrhythmias: a specific marker for certain arrhythmia locations.", j:"J Cardiovasc Electrophysiol 2017;28:1179-86.", q:"Inferior lead discordance ventricular arrhythmias specific marker certain arrhythmia locations"},
+  {a:"Liang JJ, Shirai Y, Briceno DF, et al.", t:"QRS morphology in lead V1 for the rapid localization of idiopathic ventricular arrhythmias originating from the left ventricular papillary muscles.", j:"Heart Rhythm 2020;17:1289-97.", q:"QRS morphology lead V1 rapid localization idiopathic ventricular arrhythmias left ventricular papillary muscles"},
+  {a:"Sadek MM, Benhayon D, Sureddi R, et al.", t:"Idiopathic ventricular arrhythmias originating from the moderator band.", j:"Heart Rhythm 2015;12:67-75.", q:"Idiopathic ventricular arrhythmias originating from the moderator band"},
+  {a:"Tada H, Ito S, Naito S, et al.", t:"Idiopathic ventricular arrhythmia arising from the mitral annulus: a distinct subgroup of idiopathic ventricular arrhythmias.", j:"J Am Coll Cardiol 2005;45:877-86.", q:"Idiopathic ventricular arrhythmia arising from the mitral annulus distinct subgroup"},
+  {a:"Kumagai K, Yamauchi Y, Takahashi A, et al.", t:"Idiopathic left ventricular tachycardia originating from the mitral annulus.", j:"J Cardiovasc Electrophysiol 2005;16:1029-36.", q:"Idiopathic left ventricular tachycardia originating from the mitral annulus Kumagai", n:"Da qui la soglia di R in aVF di 1.6 mV per la sede antero-laterale."},
+  {a:"Sugiyasu A, Tsuchiya T, Kutsumi Y, et al.", t:"Idiopathic ventricular arrhythmias originating from the tricuspid annulus: prevalence, electrocardiographic characteristics, and results of radiofrequency catheter ablation.", j:"Heart Rhythm 2005;2:1101-8.", q:"Idiopathic ventricular arrhythmias originating from the tricuspid annulus prevalence electrocardiographic characteristics"},
+  {a:"Tada H, Tadokoro K, Miyaji K, et al.", t:"Idiopathic ventricular arrhythmias arising from the pulmonary artery: prevalence, characteristics, and topography of the arrhythmia origin.", j:"Heart Rhythm 2008;5:419-26.", q:"Idiopathic ventricular arrhythmias arising from the pulmonary artery prevalence characteristics topography"},
+  {a:"Gordon JP, Liang JJ, Pathak RK, et al.", t:"Percutaneous cryoablation for papillary muscle ventricular arrhythmias after failed radiofrequency catheter ablation.", j:"J Cardiovasc Electrophysiol 2018;29:1654-63.", q:"Percutaneous cryoablation papillary muscle ventricular arrhythmias after failed radiofrequency"}
+ ],
+ ref5:[
+  {a:"Baman TS, Lange DC, Ilg KJ, et al.", t:"Relationship between burden of premature ventricular complexes and left ventricular function.", j:"Heart Rhythm 2010;7:865-9.", q:"Relationship between burden of premature ventricular complexes and left ventricular function Baman", n:"Il burden del 24 % separa al meglio i pazienti con e senza cardiomiopatia."},
+  {a:"Yokokawa M, Kim HM, Good E, et al.", t:"Impact of QRS duration of frequent premature ventricular complexes on the development of cardiomyopathy.", j:"Heart Rhythm 2012;9:1460-4.", pmid:"22542704", n:"Soglia di 150 ms; con QRS ampio la cardiomiopatia compare a burden piu' basso."},
+  {a:"Carballeira Pol L, Deyell MW, Frankel DS, et al.", t:"Ventricular premature depolarization QRS duration as a new marker of risk for the development of ventricular premature depolarization-induced cardiomyopathy.", j:"Heart Rhythm 2014;11:299-306.", q:"Ventricular premature depolarization QRS duration new marker of risk induced cardiomyopathy"},
+  {a:"Del Carpio Munoz F, Syed FF, Noheria A, et al.", t:"Characteristics of premature ventricular complexes as correlates of reduced left ventricular systolic function.", j:"J Cardiovasc Electrophysiol 2011;22:791-8.", q:"Characteristics of premature ventricular complexes correlates reduced left ventricular systolic function", n:"Le extrasistoli destre riducono la funzione a burden inferiore rispetto alle sinistre."},
+  {a:"Latchamsetty R, Yokokawa M, Morady F, et al.", t:"Multicenter outcomes for catheter ablation of idiopathic premature ventricular complexes.", j:"JACC Clin Electrophysiol 2015;1:116-23.", q:"Multicenter outcomes catheter ablation idiopathic premature ventricular complexes Latchamsetty", n:"L'origine epicardica risulta predittore indipendente di cardiomiopatia."},
+  {a:"Marcus GM.", t:"Evaluation and management of premature ventricular complexes.", j:"Circulation 2020;141:1404-18.", q:"Evaluation and management of premature ventricular complexes Marcus Circulation 2020"},
+  {a:"Haissaguerre M, Shah DC, Jais P, et al.", t:"Role of Purkinje conducting system in triggering of idiopathic ventricular fibrillation.", j:"Lancet 2002;359:677-8.", q:"Role of Purkinje conducting system in triggering of idiopathic ventricular fibrillation"},
+  {a:"Zeppenfeld K, Tfelt-Hansen J, de Riva M, et al.", t:"2022 ESC Guidelines for the management of patients with ventricular arrhythmias and the prevention of sudden cardiac death.", j:"Eur Heart J 2022;43:3997-4126.", q:"2022 ESC Guidelines management of patients with ventricular arrhythmias prevention of sudden cardiac death"}
+ ]
+};
+
+REFS.ref6 = [
+  {a:"Zorzi A, De Lazzari M, Mastella G, et al.", t:"Ventricular arrhythmias in young competitive athletes: prevalence, determinants, and underlying substrate.", j:"J Am Heart Assoc 2018;7:e009171.", q:"Ventricular arrhythmias in young competitive athletes prevalence determinants underlying substrate Zorzi", n:"288 atleti e 144 sedentari: la prevalenza di aritmie non differisce e non dipende da tipo, intensita' e anni di sport. Il substrato e' raro e si associa in modo distintivo alla morfologia tipo BBD."},
+  {a:"Corrado D, Drezner JA, D'Ascenzi F, Zorzi A.", t:"How to evaluate premature ventricular beats in the athlete: critical review and proposal of a diagnostic algorithm.", j:"Br J Sports Med 2020;54:1142-8.", q:"How to evaluate premature ventricular beats in the athlete critical review proposal diagnostic algorithm", n:"L'algoritmo diagnostico di riferimento."},
+  {a:"Zorzi A, D'Ascenzi F, Andreini D, et al.", t:"Interpretation and management of premature ventricular beats in athletes: an expert opinion document of the Italian Society of Sports Cardiology.", j:"Int J Cardiol 2023;391:131220.", q:"Interpretation and management of premature ventricular beats in athletes expert opinion Italian Society of Sports Cardiology", n:"Documento SICSPORT: approccio multiparametrico e algoritmo per passi."},
+  {a:"Zorzi A, Perazzolo Marra M, Rigato I, et al.", t:"Nonischemic left ventricular scar as a substrate of life-threatening ventricular arrhythmias and sudden cardiac death in competitive athletes.", j:"Circ Arrhythm Electrophysiol 2016;9:e004229.", q:"Nonischemic left ventricular scar substrate life-threatening ventricular arrhythmias sudden cardiac death competitive athletes", n:"Studio fondativo: morfologia tipo BBD, QRS largo, asse superiore; eventi aritmici maggiori nel 22 per cento a tre anni, in gran parte durante sport."},
+  {a:"Cipriani A, Zorzi A, Sarto P, et al.", t:"Predictive value of exercise testing in athletes with ventricular ectopy evaluated by cardiac magnetic resonance.", j:"Heart Rhythm 2019;16:239-48.", q:"Predictive value of exercise testing in athletes with ventricular ectopy evaluated by cardiac magnetic resonance", n:"Cicatrice tre volte piu' probabile se le aritmie persistono o peggiorano sotto sforzo, 47 contro 17 per cento."},
+  {a:"Crescenzi C, Zorzi A, Vessella T, et al.", t:"Predictors of left ventricular scar using cardiac magnetic resonance in athletes with apparently idiopathic ventricular arrhythmias.", j:"J Am Heart Assoc 2021;10:e018206.", q:"Predictors of left ventricular scar cardiac magnetic resonance athletes apparently idiopathic ventricular arrhythmias", n:"251 atleti con primo livello negativo: enhancement nell'11 per cento; oltre 3300 battiti al giorno prediceva una risonanza normale."},
+  {a:"Zorzi A, Vessella T, De Lazzari M, et al.", t:"Screening young athletes for diseases at risk of sudden cardiac death: role of stress testing for ventricular arrhythmias.", j:"Eur J Prev Cardiol 2020;27:311-20.", q:"Screening young athletes diseases at risk of sudden cardiac death role of stress testing for ventricular arrhythmias", n:"Aggiungere il test da sforzo allo screening aumenta del 75 per cento le diagnosi di substrato patologico."},
+  {a:"Calo' L, Panattoni G, Tatangelo M, et al.", t:"Electrocardiographic characteristics of right-bundle-branch-block premature ventricular complexes predicting absence of left ventricular scar in athletes with apparently structural normal heart.", j:"Europace 2023;25:euad217.", q:"Electrocardiographic characteristics right bundle branch block premature ventricular complexes predicting absence left ventricular scar athletes", n:"Enhancement nel 29 per cento; 38 contro 10 per cento fra asse superiore-intermedio e asse inferiore; il qR contemporaneo in aVR e V1 solo negli atleti senza cicatrice."},
+  {a:"Sciarra L, Golia P, Scara A, et al.", t:"Electrocardiographic predictors of left ventricular scar in athletes with right bundle branch block premature ventricular beats.", j:"Eur J Prev Cardiol 2024;31:486-95.", q:"Electrocardiographic predictors of left ventricular scar in athletes with right bundle branch block premature ventricular beats", n:"Score a sette variabili; soglia due, sensibilita' 86 e specificita' 100 per cento nella coorte di derivazione."},
+  {a:"Pelliccia A, De Martino L, Borrazzo C, et al.", t:"Clinical correlates and outcome of the patterns of premature ventricular beats in Olympic athletes: a long-term follow-up study.", j:"Eur J Prev Cardiol 2021;28:1038-47.", q:"Clinical correlates and outcome of the patterns of premature ventricular beats in Olympic athletes long-term follow-up", n:"205 atleti olimpici; le cardiopatie comparse nel follow up erano tutte in soggetti con pattern non comune."},
+  {a:"Brunetti G, Cipriani A, Perazzolo Marra M, et al.", t:"Role of cardiac magnetic resonance imaging in the evaluation of athletes with premature ventricular beats.", j:"J Clin Med 2022;11:426.", q:"Role of cardiac magnetic resonance imaging in the evaluation of athletes with premature ventricular beats", n:"Rassegna di sintesi, comprese le trappole interpretative della risonanza nell'atleta."},
+  {a:"Graziano F, Mastella G, Merkely B, et al.", t:"Ventricular arrhythmias recorded on 12-lead ambulatory electrocardiogram monitoring in healthy volunteer athletes and controls: what is common and what is not.", j:"Europace 2023;25:euad255.", q:"Ventricular arrhythmias recorded 12-lead ambulatory electrocardiogram healthy volunteer athletes controls what is common"},
+  {a:"Biffi A, Palermi S, D'Ascenzi F, et al.", t:"Premature ventricular beats in athletes: to detrain or not to detrain?", j:"2024.", pmid:"38471745"}
+];
+
+function renderRefs(){
+  Object.keys(REFS).forEach(function(k){
+    var ol = document.getElementById(k);
+    if(!ol) return;
+    var h = "";
+    REFS[k].forEach(function(r){
+      var link = r.pmid
+        ? "https://pubmed.ncbi.nlm.nih.gov/"+r.pmid+"/"
+        : "https://pubmed.ncbi.nlm.nih.gov/?term="+encodeURIComponent(r.q || r.t);
+      var etichetta = r.pmid ? "PMID "+r.pmid : "cerca su PubMed";
+      h += "<li>"+r.a+" <b>"+r.t+"</b> "+r.j
+        + ' <a href="'+link+'" target="_blank" rel="noopener">'+etichetta+'</a>'
+        + (r.n ? '<br><span style="color:var(--ink-3)">'+r.n+'</span>' : '')
+        + "</li>";
+    });
+    ol.innerHTML = h;
+  });
+}
+
+/* =========================================================
+   10. Navigazione e avvio
+   ========================================================= */
+function go(id){
+  document.querySelectorAll(".panel").forEach(function(p){ p.classList.toggle("active", p.id === id); });
+  document.querySelectorAll(".tab").forEach(function(t){ t.setAttribute("aria-selected", t.getAttribute("data-p") === id ? "true" : "false"); });
+}
+document.querySelectorAll(".tab").forEach(function(t){
+  t.addEventListener("click", function(){ go(t.getAttribute("data-p")); });
+});
+document.querySelectorAll('#p-morfo input[type="radio"]').forEach(function(i){ i.addEventListener("change", renderCandidati); });
+document.querySelectorAll('#p-indici input').forEach(function(i){ i.addEventListener("input", renderIndici); });
+document.querySelectorAll('#p-indici select').forEach(function(i){ i.addEventListener("change", renderIndici); });
+document.querySelectorAll('#p-rischio input').forEach(function(i){ i.addEventListener("change", renderRischio); });
+document.getElementById("resetMorfo").addEventListener("click", function(){
+  document.querySelectorAll('#p-morfo input[value=""]').forEach(function(i){ i.checked = true; });
+  renderCandidati();
+});
+document.getElementById("resetIdx").addEventListener("click", function(){
+  document.querySelectorAll("#p-indici input").forEach(function(i){ i.value = ""; });
+  document.querySelectorAll("#p-indici select").forEach(function(i){ i.value = ""; });
+  renderIndici();
+});
+document.getElementById("btnCopia").addEventListener("click", copia);
+document.getElementById("btnRigenera").addEventListener("click", function(){
+  var box = document.getElementById("refertoBox");
+  box.blur(); buildReferto(); box.value = refertoText; toast("Testo rigenerato");
+});
+
+function renderFigure(){
+  var map = {figMisure:figMisure, figTransizione:figTransizione, figFirme:figFirme,
+             figGradienti:figGradienti, figEndoEpi:figEndoEpi, figSettoParete:figSettoParete,
+             figTreSedi:figTreSedi};
+  Object.keys(map).forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) el.innerHTML = map[id]();
+  });
+}
+
+initViewToggle();
+renderAtlante();
+renderSegni();
+renderFigure();
+renderIllustrazione();
+renderSport();
+document.querySelectorAll('#p-sport input').forEach(function(i){ i.addEventListener('change', renderSport); });
+renderIndici();
+renderRischio();
+renderCandidati();
+renderRefs();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(err => {
+    console.log('SW registration failed:', err);
+  });
+}
+</script>
+</body>
+</html>
